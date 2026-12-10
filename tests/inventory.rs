@@ -43,18 +43,36 @@ async fn receiving_stock_creates_a_level_and_a_movement(_app: Application) -> la
 }
 
 #[laravel::test(app = common::create)]
-async fn duplicate_skus_are_rejected(_app: Application) -> laravel::Result<()> {
+async fn skus_are_upper_cased_and_unique(_app: Application) -> laravel::Result<()> {
     let inventory = stocked().await;
 
-    // SKUs are compared exactly after trimming, so the lowercase one is new.
-    inventory.add_item(NewItem::new("tea-01", "Green tea")).await?;
+    for sku in ["tea-01", " TEA-01 "] {
+        let error = inventory.add_item(NewItem::new(sku, "Duplicate")).await.unwrap_err();
 
-    let error = inventory
-        .add_item(NewItem::new(" TEA-01 ", "Duplicate"))
-        .await
-        .unwrap_err();
+        assert!(matches!(error, StockError::AlreadyExists(canonical) if canonical == "TEA-01"));
+    }
 
-    assert!(matches!(error, StockError::AlreadyExists(sku) if sku == "TEA-01"));
+    let item = inventory.find_item("tea-01").await?;
+
+    assert_eq!(item.sku, "TEA-01");
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn locations_are_lower_cased(_app: Application) -> laravel::Result<()> {
+    let inventory = stocked().await;
+
+    inventory.receive("tea-01", Some("SHOP"), 3, None).await?;
+
+    let level = inventory.level("TEA-01", Some("Shop")).await?;
+
+    assert_eq!(level.location, "shop");
+    assert_eq!(level.quantity, 3);
+
+    let levels = inventory.levels("tea-01").await?;
+
+    assert_eq!(levels.len(), 2);
 
     Ok(())
 }
@@ -157,7 +175,7 @@ async fn transfers_need_two_locations_and_enough_stock(_app: Application) -> lar
 #[laravel::test(app = common::create)]
 async fn a_reservation_holds_stock_until_it_is_released(_app: Application) -> laravel::Result<()> {
     let inventory = stocked().await;
-    let order = Owner::new("order", 7);
+    let order = Owner::new(" Order ", 7);
 
     let hold = inventory.reserve("TEA-01", None, 4, &order, None).await?;
 

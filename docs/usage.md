@@ -32,6 +32,10 @@ inventory
 1–255, a unit is 1–64, and a threshold is zero or more. `add_item` rejects a duplicate SKU with
 `StockError::AlreadyExists`, and the unique index covers the race between two inserts.
 
+SKUs are upper-cased and locations are lower-cased before they are stored or compared, so `tea-01`
+and `TEA-01` are the same item on every database. MySQL's default collation would otherwise decide
+that for us, and it disagrees with SQLite and PostgreSQL.
+
 ## Receiving, issuing, and adjusting
 
 ```rust
@@ -84,7 +88,8 @@ inventory.commit(hold.id).await?;
 ```
 
 `reserve` locks the level, checks availability, increments `reserved`, and writes the reservation in
-one transaction. Pass `Some(15.minutes())` to override the engine's default hold time.
+one transaction. Pass `Some(15.minutes())` to override the engine's default hold time. The owner's
+class is trimmed and lower-cased with the reservation.
 
 `release` frees the hold and leaves the stock in place. `commit` takes the units out of `quantity` and
 `reserved` and writes a `commit` movement. Both reject a reservation that is not `Held` with

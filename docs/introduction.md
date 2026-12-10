@@ -9,8 +9,8 @@ owns routes, checkout, and UI.
 
 ## The model
 
-- `StockItem`: the SKU, a name, a unit, and an optional low-stock threshold. The SKU is unique and
-  compared exactly after trimming.
+- `StockItem`: the SKU, a name, a unit, and an optional low-stock threshold. The SKU is unique,
+  trimmed, and upper-cased, so a lookup works whatever case the caller uses.
 - `StockLevel`: `quantity` on hand and `reserved` held, for one item at one location. The pair
   `(item_id, location)` is unique.
 - `StockMovement`: an append-only record of every change to `quantity`. It carries the kind

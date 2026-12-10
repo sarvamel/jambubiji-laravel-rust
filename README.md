@@ -89,7 +89,8 @@ return it with `?`.
 
 `location` parameters are `Option<&str>`; `None` uses `KARUNG_DEFAULT_LOCATION`. `ttl` is an
 `Option<Span>`; `None` uses `KARUNG_RESERVATION_TTL_MINUTES`. A zero or negative quantity is rejected;
-`adjust` takes a signed delta and rejects zero.
+`adjust` takes a signed delta and rejects zero. SKUs are upper-cased and locations are lower-cased,
+so lookups do not depend on the case the caller uses.
 
 ## Commands
 

@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
   `release`, `commit`, `expire`, `level`, `levels`, `available`, `movements`, `reservations`, and
   `open_reservations`.
 - One level per item and location, with `quantity`, `reserved`, and a computed `available`.
+- SKUs normalized to upper-case, locations and owner classes to lower-case, so uniqueness behaves
+  the same on SQLite, PostgreSQL, and MySQL.
 - An append-only movement ledger for receive, issue, adjust, transfer, and commit.
 - Time-limited reservations with `Held`, `Committed`, `Released`, and `Expired` states.
 - Row locking with `lock_for_update` so two holds cannot take the same units.

@@ -47,7 +47,7 @@ pub enum ReservationStatus {
 pub struct StockItem {
     /// The primary key.
     pub id: i64,
-    /// The stock keeping unit, trimmed and compared exactly.
+    /// The stock keeping unit, trimmed and upper-cased.
     pub sku: String,
     /// A human-readable name.
     pub name: String,
@@ -72,7 +72,8 @@ pub struct StockLevel {
     pub id: i64,
     /// The item the level belongs to.
     pub item_id: i64,
-    /// The place the stock sits, such as `main` or `warehouse-b`.
+    /// The place the stock sits, such as `main` or `warehouse-b`, trimmed and
+    /// lower-cased.
     pub location: String,
     /// The number of units on hand.
     #[default]
@@ -118,7 +119,8 @@ pub struct StockReservation {
     pub location: String,
     /// The number of units held.
     pub quantity: i64,
-    /// The kind of record that holds the stock, such as `order`.
+    /// The kind of record that holds the stock, such as `order`, trimmed and
+    /// lower-cased.
     pub owner_type: String,
     /// The key of the record that holds the stock.
     pub owner_id: i64,
@@ -142,7 +144,7 @@ impl StockLevel {
 /// The record that holds stock, used to look a reservation up later.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Owner {
-    /// The kind of record, such as `order`.
+    /// The kind of record, such as `order`. Trimmed and lower-cased on use.
     pub class: String,
     /// The record's key.
     pub id: i64,
@@ -170,7 +172,7 @@ impl Owner {
     }
 
     pub(crate) fn normalized_class(&self) -> String {
-        self.class.trim().to_owned()
+        self.class.trim().to_lowercase()
     }
 }
 
@@ -212,7 +214,12 @@ impl NewItem {
 
     pub(crate) fn validate(&self) -> StockResult<()> {
         normalize_sku(&self.sku)?;
-        normalize_location(&self.unit).map_err(|_| StockError::InvalidUnit)?;
+
+        let unit = self.unit.trim();
+
+        if unit.is_empty() || unit.len() > 64 {
+            return Err(StockError::InvalidUnit);
+        }
 
         if self.name.trim().is_empty() || self.name.len() > 255 {
             return Err(StockError::InvalidName);
@@ -236,7 +243,10 @@ impl NewItem {
     }
 }
 
-/// Trim a SKU and reject it when it cannot identify an item.
+/// Trim a SKU, upper-case it, and reject it when it cannot identify an item.
+///
+/// Upper-casing keeps lookups portable: MySQL's default collation compares
+/// case-insensitively, while SQLite and PostgreSQL compare bytes.
 pub(crate) fn normalize_sku(sku: &str) -> StockResult<String> {
     let sku = sku.trim();
 
@@ -244,10 +254,11 @@ pub(crate) fn normalize_sku(sku: &str) -> StockResult<String> {
         return Err(StockError::InvalidSku);
     }
 
-    Ok(sku.to_owned())
+    Ok(sku.to_uppercase())
 }
 
-/// Trim a location and reject it when it cannot identify a shelf.
+/// Trim a location, lower-case it, and reject it when it cannot identify a
+/// shelf. Lower-casing gives the same portable uniqueness as SKUs.
 pub(crate) fn normalize_location(location: &str) -> StockResult<String> {
     let location = location.trim();
 
@@ -255,7 +266,7 @@ pub(crate) fn normalize_location(location: &str) -> StockResult<String> {
         return Err(StockError::InvalidLocation);
     }
 
-    Ok(location.to_owned())
+    Ok(location.to_lowercase())
 }
 
 /// Trim a reference and turn an empty one into `None`.
