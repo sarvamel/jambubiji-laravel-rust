@@ -49,6 +49,7 @@ mod error;
 mod inventory;
 mod models;
 mod provider;
+mod support;
 
 pub use config::KarungConfig;
 pub use error::{StockError, StockResult};

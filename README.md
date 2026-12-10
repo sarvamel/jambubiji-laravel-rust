@@ -131,6 +131,7 @@ MySQL.
 ## Documentation
 
 - [Introduction](docs/introduction.md): the domain model and its invariants.
+- [Architecture](docs/architecture.md): how `src/` is grouped and where new files go.
 - [Usage](docs/usage.md): the engine in detail.
 - [Installation](docs/installation.md): configuration and local development.
 - [Brand](docs/brand.md): logo assets, DNA values, and usage rules.
