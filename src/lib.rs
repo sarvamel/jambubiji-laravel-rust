@@ -54,7 +54,6 @@ mod support;
 pub use config::KarungConfig;
 pub use error::{StockError, StockResult};
 pub use inventory::Inventory;
-pub use models::{
-    MovementKind, NewItem, Owner, ReservationStatus, StockItem, StockLevel, StockMovement, StockReservation,
-};
+pub use models::{MovementKind, ReservationStatus, StockItem, StockLevel, StockMovement, StockReservation};
 pub use provider::KarungServiceProvider;
+pub use support::{NewItem, Owner};
