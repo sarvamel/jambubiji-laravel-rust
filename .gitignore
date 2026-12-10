@@ -1,0 +1,6 @@
+/target
+.env
+/playground/.env
+/playground/storage
+*.sqlite
+*.sqlite3

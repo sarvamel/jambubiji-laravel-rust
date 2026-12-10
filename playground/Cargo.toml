@@ -1,0 +1,17 @@
+[package]
+name = "playground"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+karung-laravel = { path = ".." }
+laravel-rust = { version = "0.3.0", features = ["database-postgres"] }
+
+[dev-dependencies]
+laravel-rust = { version = "0.3.0", features = ["database-sqlite"] }
+tokio = { version = "1", features = ["macros", "rt"] }

@@ -1,0 +1,65 @@
+[package]
+name = "karung-laravel"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Stock levels, movements, and reservations for Laravel for Rust: a ledger per SKU and location with safe concurrent holds."
+license = "MIT"
+repository = "https://github.com/sarvamel/karung-laravel-rust"
+readme = "README.md"
+keywords = ["laravel", "inventory", "stock", "reservation", "rust"]
+categories = ["development-tools", "web-programming"]
+include = [
+    "src/**",
+    "database/migrations/**",
+    "docs/**",
+    "assets/**",
+    "README.md",
+    "LICENSE.md",
+    "CHANGELOG.md",
+    "build.rs",
+]
+
+[lib]
+name = "karung_laravel"
+
+[workspace]
+members = ["playground"]
+resolver = "3"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+
+[lints]
+workspace = true
+
+[dependencies]
+laravel-rust = { version = "0.3.0", default-features = false, features = ["database"] }
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+
+# Applications choose their own driver. These features only let this crate
+# build on its own, for `cargo publish` and docs.rs.
+[features]
+sqlite = ["laravel-rust/database-sqlite"]
+postgres = ["laravel-rust/database-postgres"]
+mysql = ["laravel-rust/database-mysql"]
+
+[package.metadata.docs.rs]
+features = ["sqlite"]
+
+[dev-dependencies]
+laravel-rust = { version = "0.3.0", default-features = false, features = ["database-sqlite", "minijinja"] }
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

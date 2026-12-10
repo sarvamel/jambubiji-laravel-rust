@@ -1,0 +1,164 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: 0
+
+jobs:
+    test:
+        name: Test (SQLite)
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
+
+            - name: Check formatting
+              run: cargo fmt --all -- --check
+
+            - name: Lint
+              run: cargo clippy --workspace --all-targets -- -D warnings
+
+            - name: Test
+              run: cargo test -p karung-laravel --all-targets --features sqlite
+
+            - name: Test documentation
+              run: cargo test -p karung-laravel --doc --features sqlite
+
+            - name: Check every driver feature
+              run: cargo check -p karung-laravel --all-features
+
+            - name: Build documentation
+              run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p karung-laravel --features sqlite
+
+            - name: Verify the package
+              run: cargo publish -p karung-laravel --dry-run --features sqlite
+
+    postgres:
+        name: Test (PostgreSQL)
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: password
+                    POSTGRES_DB: package_test
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            TEST_DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/package_test
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
+
+            - name: Test
+              run: cargo test -p karung-laravel --all-targets --features postgres
+
+            - name: Test documentation
+              run: cargo test -p karung-laravel --doc --features postgres
+
+    mysql:
+        name: Test (MySQL)
+        runs-on: ubuntu-latest
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_ROOT_PASSWORD: password
+                    MYSQL_ROOT_HOST: "%"
+                    MYSQL_DATABASE: package_test
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd "mysqladmin ping -h 127.0.0.1 -ppassword"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 20
+        env:
+            TEST_DATABASE_URL: mysql://root:password@127.0.0.1:3306/package_test
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
+
+            - name: Test
+              run: cargo test -p karung-laravel --all-targets --features mysql
+
+            - name: Test documentation
+              run: cargo test -p karung-laravel --doc --features mysql
+
+    playground:
+        name: Playground smoke test
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
+
+            - name: Test
+              run: cargo test -p playground
+
+    msrv:
+        name: MSRV (1.99)
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@1.99.0
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
+
+            - name: Check
+              run: cargo check -p karung-laravel --all-targets
+
+            - name: Check with PostgreSQL
+              run: cargo check -p karung-laravel --all-targets --features postgres
+
+    package:
+        name: Package
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - name: List packaged files
+              run: cargo package -p karung-laravel --list

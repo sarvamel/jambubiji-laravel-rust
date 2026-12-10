@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+    - name: Documentation
+      url: https://github.com/sarvamel/karung-laravel-rust/tree/main/docs
+      about: Read the installation, usage, and releasing guides first.
+    - name: Laravel for Rust
+      url: https://docs.rs/laravel-rust
+      about: Questions about the framework itself belong upstream.

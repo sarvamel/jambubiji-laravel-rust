@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>karung logo review</title>
+  <style>
+    :root { color-scheme: light dark; --ink:#1f2a44; --muted:#64748b; --line:#d8dee9; --bg:#f4f6fa; --card:#ffffff; --accent:#7fa6c9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 40px 24px 64px; }
+    header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+    h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+    header p { margin: 0; color: var(--muted); font-size: 13px; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 40px 0 12px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .pane { padding: 32px 24px; display: flex; align-items: center; justify-content: center; min-height: 200px; }
+    .pane.light { background: #fff; }
+    .pane.dark { background: #0f172a; }
+    .pane img { display: block; max-width: 100%; height: auto; }
+    .caption { padding: 10px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; }
+    .caption code { color: var(--ink); }
+    .marks { display: flex; flex-wrap: wrap; gap: 32px; align-items: center; padding: 28px; }
+    .marks figure { margin: 0; text-align: center; }
+    .marks figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .sizes { display: flex; flex-wrap: wrap; gap: 36px; align-items: flex-end; padding: 28px; }
+    .sizes figure { margin: 0; text-align: center; }
+    .sizes figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .spec { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .spec div { background: var(--card); padding: 14px 16px; }
+    .spec dt { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 4px; }
+    .spec dd { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .swatches { display: flex; gap: 10px; flex-wrap: wrap; padding: 18px 0 0; }
+    .swatch { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    .swatch span { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,.12); }
+    footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    a { color: inherit; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>karung logo review</h1>
+        <p>Wordmark, mark, and app icon built from the manifesting / depot / nanasmuda DNA.</p>
+      </div>
+      <p>Final assets. Use this page to check light, dark, and small sizes.</p>
+    </header>
+
+    <h2>Wordmark</h2>
+    <div class="row">
+      <div class="card">
+        <div class="pane light"><img src="./logo-lockup.svg" alt="karung wordmark" width="440" /></div>
+        <div class="caption"><code>logo-lockup.svg</code><span>light background</span></div>
+      </div>
+      <div class="card">
+        <div class="pane dark"><img src="./logo-lockup-dark.svg" alt="karung wordmark on dark" width="440" /></div>
+        <div class="caption"><code>logo-lockup-dark.svg</code><span>dark background</span></div>
+      </div>
+    </div>
+
+    <h2>Mark and app icon</h2>
+    <div class="card">
+      <div class="marks">
+        <figure><img src="./logo-mark.svg" width="128" height="128" alt="karung mark" /><figcaption>logo-mark.svg</figcaption></figure>
+        <figure style="background:#0f172a;padding:16px;border-radius:12px"><img src="./logo-mark-dark.svg" width="128" height="128" alt="karung mark on dark" /><figcaption style="color:#94a3b8">logo-mark-dark.svg</figcaption></figure>
+        <figure><img src="./app-icon.svg" width="128" height="128" alt="karung app icon" /><figcaption>app-icon.svg</figcaption></figure>
+      </div>
+    </div>
+
+    <h2>Small sizes</h2>
+    <div class="card">
+      <div class="sizes">
+        <figure><img src="./logo-lockup.svg" width="320" alt="wordmark at 320px" /><figcaption>320 px</figcaption></figure>
+        <figure><img src="./logo-lockup.svg" width="200" alt="wordmark at 200px" /><figcaption>200 px</figcaption></figure>
+        <figure><img src="./logo-mark.svg" width="64" height="64" alt="mark at 64px" /><figcaption>mark 64 px</figcaption></figure>
+        <figure><img src="./app-icon.svg" width="32" height="32" alt="icon at 32px" /><figcaption>icon 32 px</figcaption></figure>
+        <figure><img src="./app-icon.svg" width="16" height="16" alt="icon at 16px" /><figcaption>icon 16 px</figcaption></figure>
+      </div>
+    </div>
+
+    <h2>Specification</h2>
+    <dl class="spec">
+      <div><dt>Canvas</dt><dd>520 × 200</dd></div>
+      <div><dt>Dot</dt><dd>cx 260 · cy 47.75 · r 4.5</dd></div>
+      <div><dt>Typeface</dt><dd>Archivo SemiBold, outlined</dd></div>
+      <div><dt>Baseline</dt><dd>y 136</dd></div>
+      <div><dt>Light ink</dt><dd>#1F2A44</dd></div>
+      <div><dt>Light dot</dt><dd>#7FA6C9</dd></div>
+      <div><dt>Dark ink</dt><dd>#EEF2F8</dd></div>
+      <div><dt>Dark dot</dt><dd>#8FB7D8</dd></div>
+    </dl>
+    <div class="swatches">
+      <div class="swatch"><span style="background:#1f2a44"></span>#1F2A44</div>
+      <div class="swatch"><span style="background:#7fa6c9"></span>#7FA6C9</div>
+      <div class="swatch"><span style="background:#8fb7d8"></span>#8FB7D8</div>
+      <div class="swatch"><span style="background:#eef2f8"></span>#EEF2F8</div>
+      <div class="swatch"><span style="background:#f8fafc"></span>#F8FAFC</div>
+    </div>
+
+    <footer>
+      Files live in <code>assets/</code>. Typeface: Archivo SemiBold, SIL Open Font License 1.1.
+      See <code>docs/brand.md</code> for clear space, minimum sizes, and the do and do not list.
+    </footer>
+  </div>
+</body>
+</html>
