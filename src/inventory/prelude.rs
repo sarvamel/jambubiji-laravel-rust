@@ -6,9 +6,9 @@ pub(crate) use laravel::time::{Span, Timestamp};
 
 pub(crate) use crate::error::{StockError, StockResult};
 pub(crate) use crate::models::{
-    MovementKind, NewItem, Owner, ReservationStatus, StockItem, StockLevel, StockMovement, StockReservation,
+    MovementKind, ReservationStatus, StockItem, StockLevel, StockMovement, StockReservation,
 };
-pub(crate) use crate::support::{normalize_location, normalize_reference, normalize_sku, status_label};
+pub(crate) use crate::support::{NewItem, Owner, normalize_location, normalize_reference, normalize_sku, status_label};
 
 pub(crate) use super::Inventory;
 pub(crate) use super::closed::closed;

@@ -1,8 +1,10 @@
 # Architecture
 
 `src/` is grouped by responsibility, and each file holds one implementation. A file that grows a
-second type, command, or operation is a misplaced directory, not a longer file. Bulk stock, lots, and
-reservations live in the same engine; no file owns more than one of them.
+second type, command, or operation is a misplaced directory, not a longer file. The one exception is
+`models/`: only a model stands alone as a file there, and an enum that types a model column lives in
+that model's file. Bulk stock, lots, and reservations live in the same engine; no file owns more than
+one of them.
 
 ## Tree
 
@@ -14,14 +16,10 @@ src/
 ├── error.rs                   StockError and StockResult
 ├── models/
 │   ├── mod.rs
-│   ├── movement_kind.rs       MovementKind
-│   ├── new_item.rs            NewItem and its validation
-│   ├── owner.rs               Owner
-│   ├── reservation_status.rs  ReservationStatus
 │   ├── stock_item.rs          StockItem
 │   ├── stock_level.rs         StockLevel and available()
-│   ├── stock_movement.rs      StockMovement
-│   └── stock_reservation.rs   StockReservation
+│   ├── stock_movement.rs      StockMovement and MovementKind
+│   └── stock_reservation.rs   StockReservation and ReservationStatus
 ├── inventory/
 │   ├── mod.rs                 Inventory, new(), singleton registration
 │   ├── prelude.rs             imports shared by the engine modules
@@ -77,23 +75,29 @@ src/
     │   ├── mod.rs
     │   ├── kind_label.rs          MovementKind display name
     │   └── status_label.rs        ReservationStatus display name
-    └── normalize/
+    ├── normalize/
+    │   ├── mod.rs
+    │   ├── normalize_location.rs  pure: trim and lower-case a location
+    │   ├── normalize_reference.rs pure: trim a reference, empty becomes None
+    │   └── normalize_sku.rs       pure: trim and upper-case a SKU
+    └── types/
         ├── mod.rs
-        ├── normalize_location.rs  pure: trim and lower-case a location
-        ├── normalize_reference.rs pure: trim a reference, empty becomes None
-        └── normalize_sku.rs       pure: trim and upper-case a SKU
+        ├── new_item.rs            NewItem and its validation
+        └── owner.rs               Owner
 ```
 
 ## Rules
 
-- `models/`: one public struct or enum per file, named after the type in snake_case. The type's
-  inherent `impl` sits in the same file.
+- `models/`: one model per file, named after the model in snake_case, with its inherent `impl` in
+  the same file. Only a model stands alone here. An enum that types a model column lives in that
+  model's file (`MovementKind` in `stock_movement.rs`). A value type the engine accepts as input
+  lives in `support/types/`.
 - `inventory/`: one public operation per file, named after the operation. A private helper shared by
   several operations gets its own file named after the helper (`locked_pair.rs`). A helper used by
   one operation stays in that operation's file (`commit.rs` holds `CommitOutcome`).
 - `console/`: one `#[command]` function per file, named after the command verb.
-- `support/`: one small pure function per file. Anything that opens a transaction or locks a row
-  belongs to `inventory/`, not here.
+- `support/`: one small pure function per file, plus the input value types under `types/`. Anything
+  that opens a transaction or locks a row belongs to `inventory/`, not here.
 - `mod.rs` declares modules and re-exports. It holds the type declaration and constructor, not
   operations.
 - Every module is declared in `lib.rs` or its parent `mod.rs`. An undeclared file is not compiled,
@@ -103,7 +107,9 @@ src/
 
 | Addition | File |
 | --- | --- |
-| Model, enum, or value type | `models/<type>.rs` and `models/mod.rs` |
+| Model | `models/<model>.rs` and `models/mod.rs` |
+| Enum for a model column | the model's file, next to the field it types |
+| Input value type (`NewItem`, `Owner`) | `support/types/<type>.rs` and `support/types/mod.rs` |
 | Engine operation | `inventory/<operation>.rs` and `inventory/mod.rs` |
 | Console command | `console/<verb>.rs` and `console/mod.rs` |
 | Pure helper used by more than one layer | `support/<function>.rs` and `support/mod.rs` |
