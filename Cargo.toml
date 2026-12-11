@@ -1,11 +1,11 @@
 [package]
-name = "pisangkempes-laravel"
+name = "jambubiji-laravel"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
 description = "A low-level quantity ledger for Laravel for Rust: opaque item and location balances, an append-only movement log, and time-interval capacity claims."
 license = "MIT"
-repository = "https://github.com/sarvamel/pisangkempes-laravel-rust"
+repository = "https://github.com/sarvamel/jambubiji-laravel-rust"
 readme = "README.md"
 keywords = ["laravel", "ledger", "inventory", "stock", "reservation"]
 categories = ["development-tools", "web-programming"]
@@ -21,7 +21,7 @@ include = [
 ]
 
 [lib]
-name = "pisangkempes_laravel"
+name = "jambubiji_laravel"
 
 [workspace]
 members = ["playground"]

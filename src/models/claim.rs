@@ -32,7 +32,7 @@ impl ClaimStatus {
 /// are spoken for on `[starts_at, ends_at)`. `consumed` records how many of
 /// those units have left the balance; `released` records how many were freed
 /// without leaving it. The open units are `quantity - consumed - released`.
-#[model(table = "pisangkempes_claims")]
+#[model(table = "jambubiji_claims")]
 pub struct Claim {
     /// The primary key.
     pub id: i64,

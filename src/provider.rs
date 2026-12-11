@@ -7,9 +7,9 @@ laravel::db::migrations!(fn package_migrations = "database/migrations");
 ///
 /// The provider adds no configuration, console command, or schedule. A wrapper
 /// package owns those.
-pub struct PisangkempesServiceProvider;
+pub struct JambubijiServiceProvider;
 
-impl ServiceProvider for PisangkempesServiceProvider {
+impl ServiceProvider for JambubijiServiceProvider {
     fn register(&self, app: &mut Registrar) {
         app.migrations().add(package_migrations());
 

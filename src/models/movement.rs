@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 ///
 /// `kind` is an opaque string that the wrapper defines, such as `receive`,
 /// `issue`, `rent_out`, or `return`. The kernel never interprets it.
-#[model(table = "pisangkempes_movements")]
+#[model(table = "jambubiji_movements")]
 pub struct Movement {
     /// The primary key.
     pub id: i64,

@@ -6,16 +6,16 @@ Add the crate and register the provider:
 
 ```toml
 [dependencies]
-pisangkempes-laravel = "0.1"
+jambubiji-laravel = "0.1"
 ```
 
 ```rust
 use laravel::Application;
-use pisangkempes_laravel::PisangkempesServiceProvider;
+use jambubiji_laravel::JambubijiServiceProvider;
 
 Application::configure()
     .with_providers(|providers| {
-        providers.add(PisangkempesServiceProvider);
+        providers.add(JambubijiServiceProvider);
     })
     .create();
 ```
@@ -32,9 +32,9 @@ owns those.
 
 The package creates three prefixed tables:
 
-- `pisangkempes_balances`: one row per opaque item and location.
-- `pisangkempes_claims`: capacity held on `[starts_at, ends_at)`.
-- `pisangkempes_movements`: the append-only movement log.
+- `jambubiji_balances`: one row per opaque item and location.
+- `jambubiji_claims`: capacity held on `[starts_at, ends_at)`.
+- `jambubiji_movements`: the append-only movement log.
 
 The package does not select a database driver. The application enables the driver it uses on its own
 `laravel-rust` dependency, such as `database-postgres` or `database-sqlite`.
@@ -43,7 +43,7 @@ The package does not select a database driver. The application enables the drive
 
 This crate is a new package, not a version of `karung-laravel`. The kernel was developed as
 `karung-laravel` 0.2.0, but 0.2.0 was never published; the first public release of this code is
-`pisangkempes-laravel` 0.1.0. The old `karung-laravel` 0.1.0 inventory engine stays on crates.io as
+`jambubiji-laravel` 0.1.0. The old `karung-laravel` 0.1.0 inventory engine stays on crates.io as
 a separate package and is not migrated.
 
 A project that used the old engine should either start from an empty database or move its data in an
@@ -60,7 +60,7 @@ Use a path dependency from an application:
 
 ```toml
 [dependencies]
-pisangkempes-laravel = { path = "../pisangkempes-laravel-rust" }
+jambubiji-laravel = { path = "../jambubiji-laravel-rust" }
 ```
 
 To test a local checkout against an application that already depends on the registry version, use a
@@ -68,7 +68,7 @@ temporary patch:
 
 ```toml
 [patch.crates-io]
-pisangkempes-laravel = { path = "../pisangkempes-laravel-rust" }
+jambubiji-laravel = { path = "../jambubiji-laravel-rust" }
 ```
 
 Do not commit the patch unless the application is intentionally tracking the local checkout.

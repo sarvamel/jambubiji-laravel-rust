@@ -1,7 +1,7 @@
 # Brand
 
 > Pending wordmark. The files in `assets/` still spell `karung`, the name this kernel had before the
-> package split. A `pisangkempes` wordmark is not designed yet, so the README shows no logo. Keep the
+> package split. A `jambubiji` wordmark is not designed yet, so the README shows no logo. Keep the
 > assets out of public announcements until the wordmark is redrawn.
 
 The karung logo follows the same visual DNA as `manifesting`, `depot-laravel-rust`,

@@ -3,7 +3,7 @@ use laravel::db::Transaction;
 /// Create the append-only movement table.
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
-        .create("pisangkempes_movements", |table| {
+        .create("jambubiji_movements", |table| {
             table.id();
             table.string("item");
             table.string("location");

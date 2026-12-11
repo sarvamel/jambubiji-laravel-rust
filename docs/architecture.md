@@ -13,7 +13,7 @@ wrapper package adds those and depends on the ledger.
 ```text
 src/
 ├── lib.rs                     module declarations and public re-exports
-├── provider.rs                PisangkempesServiceProvider: migrations and the Ledger singleton
+├── provider.rs                JambubijiServiceProvider: migrations and the Ledger singleton
 ├── error.rs                   LedgerError and LedgerResult
 ├── models/
 │   ├── mod.rs
@@ -114,7 +114,7 @@ error does not open one.
 
 ## Adding a wrapper
 
-Put the wrapper in its own crate. It depends on `pisangkempes-laravel`, defines its own keys and kinds, and
+Put the wrapper in its own crate. It depends on `jambubiji-laravel`, defines its own keys and kinds, and
 maps `LedgerError` to its API. It may add models for orders, bookings, assets, suppliers, or recipes,
 but it should not add a second quantity source: the ledger's balance and movements stay the only
 record of how much stock exists and why.

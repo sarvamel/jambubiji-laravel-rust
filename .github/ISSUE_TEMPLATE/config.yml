@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
     - name: Documentation
-      url: https://github.com/sarvamel/pisangkempes-laravel-rust/tree/main/docs
+      url: https://github.com/sarvamel/jambubiji-laravel-rust/tree/main/docs
       about: Read the installation, usage, and releasing guides first.
     - name: Laravel for Rust
       url: https://docs.rs/laravel-rust

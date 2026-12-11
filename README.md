@@ -1,7 +1,7 @@
-# pisangkempes-laravel
+# jambubiji-laravel
 
 A low-level quantity ledger for [Laravel for Rust](https://crates.io/crates/laravel-rust).
-`pisangkempes` stores a balance per opaque item and location, an append-only movement log, and claims that
+`jambubiji` stores a balance per opaque item and location, an append-only movement log, and claims that
 hold capacity on a time interval.
 
 It is a kernel for higher-level inventory packages: warehouse, rental, cafe, and anything else that
@@ -13,22 +13,22 @@ configuration. A wrapper package defines those.
 
 ```toml
 [dependencies]
-pisangkempes-laravel = "0.1"
+jambubiji-laravel = "0.1"
 ```
 
 ```rust
 use laravel::Application;
-use pisangkempes_laravel::PisangkempesServiceProvider;
+use jambubiji_laravel::JambubijiServiceProvider;
 
 Application::configure()
     .with_providers(|providers| {
-        providers.add(PisangkempesServiceProvider);
+        providers.add(JambubijiServiceProvider);
     })
     .create();
 ```
 
-Run `laravel migrate`. The package creates `pisangkempes_balances`, `pisangkempes_claims`, and
-`pisangkempes_movements`, and registers the `Ledger` singleton.
+Run `laravel migrate`. The package creates `jambubiji_balances`, `jambubiji_claims`, and
+`jambubiji_movements`, and registers the `Ledger` singleton.
 
 The package does not choose a database driver. Enable the driver you use on your own `laravel-rust`
 dependency, such as `database-postgres` or `database-sqlite`.
@@ -38,9 +38,9 @@ dependency, such as `database-postgres` or `database-sqlite`.
 ```rust
 use laravel::container::Inject;
 use laravel::time::{Dates, ToSpan};
-use pisangkempes_laravel::{ApplyStock, ClaimStock, ConsumeClaim, Ledger};
+use jambubiji_laravel::{ApplyStock, ClaimStock, ConsumeClaim, Ledger};
 
-async fn checkout(ledger: Inject<Ledger>) -> Result<(), pisangkempes_laravel::LedgerError> {
+async fn checkout(ledger: Inject<Ledger>) -> Result<(), jambubiji_laravel::LedgerError> {
     ledger
         .apply(ApplyStock::new("sku:TEA-01", "main", 10, "receive"))
         .await?;
@@ -76,7 +76,7 @@ reusing the key for different parameters returns `KeyConflict`. Keys are unique 
 namespace them by operation:
 
 ```rust
-use pisangkempes_laravel::ApplyStock;
+use jambubiji_laravel::ApplyStock;
 
 ledger
     .apply(ApplyStock::new("sku:TEA-01", "main", 10, "receive").idempotency_key("po-1:line-3"))
@@ -114,7 +114,7 @@ that is unique per transfer, such as `transfer:01J...`, rather than one derived 
 
 A wrapper can store a movement ID without querying the log again.
 
-The input types live in `pisangkempes_laravel`:
+The input types live in `jambubiji_laravel`:
 
 - `ApplyStock::new(item, location, delta, kind)`, with `.reference(..)` and `.idempotency_key(..)`.
 - `TransferStock::new(item, from, to, quantity)`, with `.kind(..)` (default `transfer`),
@@ -157,7 +157,7 @@ into stock leaving.
 
 ## Scope
 
-`pisangkempes` is deliberately smaller than an inventory application.
+`jambubiji` is deliberately smaller than an inventory application.
 
 - One unit per item. There is no unit conversion; a wrapper stores quantities in its base unit.
 - No lots, serials, expiry dates, or FEFO. A wrapper that needs them uses a key such as
@@ -198,8 +198,8 @@ validates and stores it, so a retry compares equal to the row it wrote. `Movemen
 ## Tests
 
 ```sh
-cargo test -p pisangkempes-laravel --all-targets --features sqlite
-cargo test -p pisangkempes-laravel --doc --features sqlite
+cargo test -p jambubiji-laravel --all-targets --features sqlite
+cargo test -p jambubiji-laravel --doc --features sqlite
 cargo test -p playground
 ```
 

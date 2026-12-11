@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## 0.1.0 - 2026-12-11
 
-First release of `pisangkempes-laravel`. The kernel was developed as `karung-laravel` 0.2.0 before
+First release of `jambubiji-laravel`. The kernel was developed as `karung-laravel` 0.2.0 before
 the package split; that version was never published. The old `karung-laravel` 0.1.0 inventory engine
 is a separate crate and is not migrated.
 
@@ -33,7 +33,7 @@ is a separate crate and is not migrated.
 - Movement queries with item, location, kind, and time filters and ID-based paging.
 - Balance and movement locks, with transfers locking both balances in primary-key order, and a
   `pair_id` linking the two sides of a transfer.
-- Tables `pisangkempes_balances`, `pisangkempes_claims`, and `pisangkempes_movements`.
+- Tables `jambubiji_balances`, `jambubiji_claims`, and `jambubiji_movements`.
 - `LedgerError` without HTTP status. A wrapper maps its variants.
 - SQLite, PostgreSQL, and MySQL test coverage.
 

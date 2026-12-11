@@ -1,12 +1,12 @@
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 
-use pisangkempes_laravel::PisangkempesServiceProvider;
+use jambubiji_laravel::JambubijiServiceProvider;
 
 pub(crate) fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_providers(|providers| {
-            providers.add(PisangkempesServiceProvider);
+            providers.add(JambubijiServiceProvider);
         })
         .with_routing(|routing, _| {
             routing.web(|route| {
@@ -16,7 +16,7 @@ pub(crate) fn configure() -> ApplicationBuilder {
 }
 
 async fn home() -> &'static str {
-    "pisangkempes playground"
+    "jambubiji playground"
 }
 
 #[cfg(test)]
@@ -25,7 +25,7 @@ mod tests {
     use laravel::container::resolve;
     use laravel::testing::prelude::*;
 
-    use pisangkempes_laravel::{ApplyStock, Ledger};
+    use jambubiji_laravel::{ApplyStock, Ledger};
 
     fn create() -> Application {
         configure()
@@ -37,7 +37,7 @@ mod tests {
 
     #[laravel::test(app = create)]
     async fn the_home_route_responds(app: Application) {
-        app.get("/").await.assert_ok().assert_see("pisangkempes playground");
+        app.get("/").await.assert_ok().assert_see("jambubiji playground");
     }
 
     #[laravel::test(app = create)]

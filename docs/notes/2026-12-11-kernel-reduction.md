@@ -4,7 +4,7 @@ Status: decision. This supersedes `docs/notes/2026-12-10-inventory-models.md`, w
 direction does not apply.
 
 > Renamed before release. The kernel was developed as `karung-laravel` 0.2.0, then published as
-> `pisangkempes-laravel` 0.1.0. References to `karung` below describe that development branch; the
+> `jambubiji-laravel` 0.1.0. References to `karung` below describe that development branch; the
 > old `karung-laravel` 0.1.0 inventory engine is a separate crate.
 
 ## Context
@@ -19,12 +19,12 @@ The package now has one job: move numbers safely and record why. A domain packag
 
 ## Decision
 
-`pisangkempes-laravel` 0.1.0 is a kernel with three records:
+`jambubiji-laravel` 0.1.0 is a kernel with three records:
 
-- `pisangkempes_balances`: `quantity` for one opaque `item` and `location`.
-- `pisangkempes_movements`: an append-only signed change with an opaque `kind`, an optional
+- `jambubiji_balances`: `quantity` for one opaque `item` and `location`.
+- `jambubiji_movements`: an append-only signed change with an opaque `kind`, an optional
   `reference`, an optional `claim_id`, and an optional `idempotency_key`.
-- `pisangkempes_claims`: a capacity hold on `[starts_at, ends_at)` for an opaque `owner`, with
+- `jambubiji_claims`: a capacity hold on `[starts_at, ends_at)` for an opaque `owner`, with
   `consumed` and `released` units and a `Held`, `Consumed`, or `Released` status.
 
 The public API is `Ledger` with `apply`, `transfer`, `claim`, `get_claim`, `claims`, `release`,
