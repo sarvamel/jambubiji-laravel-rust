@@ -39,8 +39,8 @@ pub enum LedgerError {
     #[error("A quantity was zero or negative where the operation needs a positive number, or it was {0}.")]
     InvalidQuantity(i64),
 
-    /// A claim interval did not start before it ended.
-    #[error("A claim needs a start before its end.")]
+    /// A time interval did not start before it ended.
+    #[error("A time interval needs a start before its end.")]
     InvalidInterval,
 
     /// Two locations in a transfer were the same.
@@ -72,6 +72,17 @@ pub enum LedgerError {
     #[error("Claim {0} has {2} open units, but {1} were requested.")]
     ClaimOverConsumed(i64, i64, i64),
 
+    /// A release asked for more units than the claim can free.
+    ///
+    /// The fields are the claim ID, the requested released total, and the
+    /// releasable total.
+    #[error("Claim {0} can release at most {2} units, but {1} were requested.")]
+    ClaimOverReleased(i64, i64, i64),
+
+    /// A paired movement disappeared between its lookup and its use.
+    #[error("Movement {0} does not exist.")]
+    MovementNotFound(i64),
+
     /// An idempotency key already belongs to a different operation.
     #[error("The idempotency key `{0}` already belongs to a different operation.")]
     KeyConflict(String),
@@ -80,8 +91,8 @@ pub enum LedgerError {
     #[error("A quantity would overflow.")]
     QuantityOverflow,
 
-    /// A movement cursor was not a positive ID.
-    #[error("A cursor must be a positive movement ID, but it was {0}.")]
+    /// A paging cursor was not a positive ID.
+    #[error("A cursor must be a positive ID, but it was {0}.")]
     InvalidCursor(i64),
 
     /// The database rejected the operation.

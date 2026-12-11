@@ -6,8 +6,9 @@ impl Ledger {
     /// `consume` lowers the balance and the claim's open units together, so
     /// availability does not change for other claims. A claim can be consumed
     /// in several calls until its open units reach zero. Retrying with the same
-    /// idempotency key returns the claim without consuming again.
-    pub async fn consume(&self, input: ConsumeClaim) -> LedgerResult<Claim> {
+    /// idempotency key returns the current claim and the movement written by
+    /// the first call.
+    pub async fn consume(&self, input: ConsumeClaim) -> LedgerResult<ConsumeResult> {
         let quantity = input.quantity;
         let kind = normalize_kind(&input.kind)?;
         let reference = normalize_reference(input.reference.as_deref())?;
@@ -18,7 +19,7 @@ impl Ledger {
             return Err(LedgerError::InvalidQuantity(quantity));
         }
 
-        let outcome = db::transaction(async |_| -> laravel::Result<Claim> {
+        let outcome = db::transaction(async |_| -> laravel::Result<ConsumeResult> {
             let mut claim = locked_claim(claim_id).await?;
 
             if let Some(key) = key.as_deref() {
@@ -37,7 +38,10 @@ impl Ledger {
                         return Err(LedgerError::KeyConflict(key.to_owned()).into());
                     }
 
-                    return Ok(claim);
+                    return Ok(ConsumeResult {
+                        claim,
+                        movement: existing,
+                    });
                 }
             }
 
@@ -51,8 +55,8 @@ impl Ledger {
                 return Err(LedgerError::ClaimOverConsumed(claim_id, quantity, open).into());
             }
 
-            if let Some(key) = key.as_deref() {
-                let movement = Movement::first_or_create(
+            let keyed_movement = if let Some(key) = key.as_deref() {
+                match Movement::first_or_create(
                     Movement::idempotency_key.eq(key),
                     create!(Movement {
                         item: claim.item.clone(),
@@ -65,12 +69,16 @@ impl Ledger {
                     }),
                 )
                 .found_or_created()
-                .await?;
-
-                if let FoundOrCreated::Found(_) = movement {
-                    return Err(LedgerError::KeyConflict(key.to_owned()).into());
+                .await?
+                {
+                    FoundOrCreated::Created(movement) => Some(movement),
+                    FoundOrCreated::Found(_) => {
+                        return Err(LedgerError::KeyConflict(key.to_owned()).into());
+                    }
                 }
-            }
+            } else {
+                None
+            };
 
             let mut balance = locked_balance(&claim.item, &claim.location).await?;
 
@@ -92,8 +100,12 @@ impl Ledger {
                 .consumed
                 .checked_add(quantity)
                 .ok_or(LedgerError::QuantityOverflow)?;
-            let status = if new_consumed == claim.quantity {
-                ClaimStatus::Consumed
+            let status = if new_consumed + claim.released == claim.quantity {
+                if claim.released == 0 {
+                    ClaimStatus::Consumed
+                } else {
+                    ClaimStatus::Released
+                }
             } else {
                 ClaimStatus::Held
             };
@@ -105,19 +117,22 @@ impl Ledger {
             })
             .await?;
 
-            if key.is_none() {
-                create!(Movement {
-                    item: claim.item.clone(),
-                    location: claim.location.clone(),
-                    quantity: -quantity,
-                    kind,
-                    reference,
-                    claim_id: Some(claim_id),
-                })
-                .await?;
-            }
+            let movement = match keyed_movement {
+                Some(movement) => movement,
+                None => {
+                    create!(Movement {
+                        item: claim.item.clone(),
+                        location: claim.location.clone(),
+                        quantity: -quantity,
+                        kind,
+                        reference,
+                        claim_id: Some(claim_id),
+                    })
+                    .await?
+                }
+            };
 
-            Ok(claim)
+            Ok(ConsumeResult { claim, movement })
         })
         .await;
 

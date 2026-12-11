@@ -1,3 +1,5 @@
+use laravel::time::Timestamp;
+
 /// A filter for the movement ledger.
 #[derive(Clone, Debug)]
 pub struct MovementQuery {
@@ -7,6 +9,10 @@ pub struct MovementQuery {
     pub location: Option<String>,
     /// Keep only movements of this kind.
     pub kind: Option<String>,
+    /// Keep only movements at or after this moment.
+    pub from: Option<Timestamp>,
+    /// Keep only movements before this moment.
+    pub to: Option<Timestamp>,
     /// Keep only movements with an ID below this cursor.
     pub before_id: Option<i64>,
     /// The maximum number of rows, clamped to 1–100.
@@ -19,6 +25,8 @@ impl Default for MovementQuery {
             item: None,
             location: None,
             kind: None,
+            from: None,
+            to: None,
             before_id: None,
             limit: 50,
         }
@@ -46,6 +54,25 @@ impl MovementQuery {
     /// Keep only movements of `kind`.
     pub fn kind(mut self, kind: impl Into<String>) -> Self {
         self.kind = Some(kind.into());
+        self
+    }
+
+    /// Keep only movements at or after `from`.
+    pub fn from(mut self, from: Timestamp) -> Self {
+        self.from = Some(from);
+        self
+    }
+
+    /// Keep only movements before `to`.
+    pub fn to(mut self, to: Timestamp) -> Self {
+        self.to = Some(to);
+        self
+    }
+
+    /// Keep only movements in `[from, to)`.
+    pub fn between(mut self, from: Timestamp, to: Timestamp) -> Self {
+        self.from = Some(from);
+        self.to = Some(to);
         self
     }
 

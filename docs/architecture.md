@@ -28,6 +28,8 @@ src/
 │       ├── apply.rs               one public operation per file
 │       ├── transfer.rs
 │       ├── claim.rs
+│       ├── claims.rs
+│       ├── get_claim.rs
 │       ├── release.rs
 │       ├── consume.rs
 │       ├── available.rs
@@ -36,6 +38,7 @@ src/
 │       ├── movements.rs
 │       ├── active_claims.rs       shared private helpers
 │       ├── ensure_balance.rs
+│       ├── find_movement.rs
 │       ├── headroom.rs
 │       ├── lock_balance.rs
 │       ├── locked_balance.rs
@@ -57,10 +60,15 @@ src/
     │   └── normalize_timestamp.rs        pure: cut an interval to whole seconds
     └── types/
         ├── mod.rs
+        ├── apply_result.rs               ApplyResult
         ├── apply_stock.rs                ApplyStock
+        ├── claim_query.rs                ClaimQuery
         ├── claim_stock.rs                ClaimStock
         ├── consume_claim.rs              ConsumeClaim
+        ├── consume_result.rs             ConsumeResult
         ├── movement_query.rs             MovementQuery
+        ├── release_claim.rs              ReleaseClaim
+        ├── transfer_result.rs            TransferResult
         └── transfer_stock.rs             TransferStock
 ```
 
@@ -75,7 +83,8 @@ src/
   used by one operation stays in that operation's file.
 - `support/normalize/`: one small pure function per file. Anything that opens a transaction or locks
   a row belongs to `services/ledger/`, not here.
-- `support/types/`: one input value type per file, with its constructor and builder methods.
+- `support/types/`: one value type per file. Input types carry their constructors and builders;
+  result types group the records an operation returns.
 - `mod.rs` declares modules and re-exports. It holds the type declaration and constructor, not
   operations.
 - Every module is declared in `lib.rs` or its parent `mod.rs`. An undeclared file is not compiled.
@@ -86,7 +95,7 @@ src/
 | --- | --- |
 | Model | `models/<model>.rs` and `models/mod.rs` |
 | Enum for a model column | the model's file, next to the field it types |
-| Input value type | `support/types/<type>.rs` and `support/types/mod.rs` |
+| Input or result value type | `support/types/<type>.rs` and `support/types/mod.rs` |
 | Ledger operation | `services/ledger/<operation>.rs` and its `mod` declaration |
 | Pure helper used by more than one layer | `support/<concern>/<function>.rs` and the concern's `mod.rs` |
 | Database helper used by more than one operation | `services/ledger/<helper>.rs` and its `mod` declaration |
@@ -96,8 +105,8 @@ src/
 ## Adding an operation
 
 A new operation touches four places: the operation file, its `mod` declaration, the prelude if it
-shares helpers, and a test in `tests/ledger.rs`. If the operation accepts input, it also needs a type
-in `support/types/` and a re-export in `src/lib.rs`.
+shares helpers, and a test in `tests/ledger.rs`. If the operation accepts input or returns a group of
+records, it also needs a type in `support/types/` and a re-export in `src/lib.rs`.
 
 Keep the operation in one transaction. Lock the rows it reads before it reads them, and lock multiple
 balances in primary-key order. Normalize input at the edge, before the transaction, so a validation

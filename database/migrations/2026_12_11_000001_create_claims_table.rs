@@ -9,6 +9,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("location");
             table.integer("quantity");
             table.integer("consumed").default(0);
+            table.integer("released").default(0);
             table.timestamp("starts_at");
             table.timestamp("ends_at");
             table.string("status");

@@ -21,11 +21,13 @@ The package now has one job: move numbers safely and record why. A domain packag
 - `karung_movements`: an append-only signed change with an opaque `kind`, an optional `reference`,
   an optional `claim_id`, and an optional `idempotency_key`.
 - `karung_claims`: a capacity hold on `[starts_at, ends_at)` for an opaque `owner`, with `consumed`
-  units and a `Held`, `Consumed`, or `Released` status.
+  and `released` units and a `Held`, `Consumed`, or `Released` status.
 
-The public API is `Ledger` with `apply`, `transfer`, `claim`, `release`, `consume`, `available`,
-`available_between`, `balance`, and `movements`. The input types are `ApplyStock`, `TransferStock`,
-`ClaimStock`, `ConsumeClaim`, and `MovementQuery`.
+The public API is `Ledger` with `apply`, `transfer`, `claim`, `get_claim`, `claims`, `release`,
+`consume`, `available`, `available_between`, `balance`, and `movements`. The input types are
+`ApplyStock`, `TransferStock`, `ClaimStock`, `ReleaseClaim`, `ConsumeClaim`, `ClaimQuery`, and
+`MovementQuery`; `ApplyResult`, `TransferResult`, and `ConsumeResult` return the records an
+operation wrote.
 
 `item`, `location`, `kind`, and `owner` are strings. The kernel trims them, checks their length, and
 stores them. It does not parse a prefix or a number. A wrapper chooses keys such as `sku:TEA-01`,
@@ -44,9 +46,18 @@ claims that overlap an interval. Sequential bookings of one pool therefore fit; 
 do not.
 
 `consume` is the bridge from a promise to a physical move: it lowers the balance and the claim's open
-units together. `release` drops the promise without a movement. A claim that is past its end stops
-counting against capacity but keeps its row until the wrapper releases or consumes it; the kernel has
-no clock, scheduler, or expiry status.
+units together. `release` drops the promise without a movement, and can free part of it through a
+cumulative `released` total. A claim that is past its end stops counting against capacity but keeps
+its row until the wrapper releases or consumes it; the kernel has no clock, scheduler, or expiry
+status.
+
+`get_claim` and `claims` are read-side additions. They let a wrapper show booking state and find
+stale holds without duplicating the claim table, but they do not add a domain concept: the filters
+are item, location, owner, status, interval, and ID.
+
+`apply`, `transfer`, and `consume` return the movements they wrote so a wrapper can store an audit
+link in the same transaction. `MovementQuery` also accepts a half-open time window, which warehouse
+audits need as much as rentals do.
 
 ## Why no domain records
 
@@ -79,8 +90,8 @@ becomes a move.
 ## Verification
 
 - `tests/ledger.rs` covers balances, negative changes, claims at boundaries, peak concurrency,
-  consume and release lifecycles, idempotent retries, key conflicts, movement paging, and input
-  validation.
+  claim reads and filters, partial release, consume and release lifecycles, idempotent retries, key
+  conflicts, movement time filters and paging, and input validation.
 - The same suite runs against SQLite, PostgreSQL, and MySQL through `just test-pg` and
   `just test-mysql`.
 - `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all -- --check`, the

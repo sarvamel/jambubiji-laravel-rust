@@ -7,6 +7,10 @@
 //! supplier, a booking, or an HTTP status. A warehouse, rental, or cafe package
 //! wraps the ledger and gives those words meaning.
 //!
+//! Writes return the records they created, including movement IDs, and claim
+//! reads expose a filtered, paged view. Both exist so a wrapper can link its own
+//! documents to the ledger without duplicating the log.
+//!
 //! `KarungServiceProvider` registers the package's migrations and the [`Ledger`]
 //! service:
 //!
@@ -65,4 +69,7 @@ pub use error::{LedgerError, LedgerResult};
 pub use models::{Balance, Claim, ClaimStatus, Movement};
 pub use provider::KarungServiceProvider;
 pub use services::ledger::Ledger;
-pub use support::{ApplyStock, ClaimStock, ConsumeClaim, MovementQuery, TransferStock};
+pub use support::{
+    ApplyResult, ApplyStock, ClaimQuery, ClaimStock, ConsumeClaim, ConsumeResult, MovementQuery, ReleaseClaim,
+    TransferResult, TransferStock,
+};

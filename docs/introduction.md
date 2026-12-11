@@ -15,9 +15,10 @@ a booking calendar, a supplier list, or an HTTP API. Those belong to a wrapper p
 - `Balance`: `quantity` on hand for one opaque item at one opaque location. The pair
   `(item, location)` is unique. The quantity never drops below zero.
 - `Movement`: an append-only signed change to a balance. It carries the opaque `kind`, an optional
-  `reference`, the claim that produced it, and an optional `idempotency_key`.
-- `Claim`: `quantity` held on `[starts_at, ends_at)` for an opaque `owner`, with `consumed` units and
-  a status of `Held`, `Consumed`, or `Released`.
+  `reference`, the claim that produced it, the other leg of a transfer when it is one, and an
+  optional `idempotency_key`.
+- `Claim`: `quantity` held on `[starts_at, ends_at)` for an opaque `owner`, with `consumed` and
+  `released` units and a status of `Held`, `Consumed`, or `Released`.
 
 `item`, `location`, `kind`, and `owner` are strings. The kernel trims them, checks their length, and
 stores them. It never parses a prefix, a colon, or a number. A wrapper chooses the convention, such as
@@ -27,7 +28,7 @@ stores them. It never parses a prefix, a colon, or a number. A wrapper chooses t
 
 1. A balance quantity is zero or more.
 2. A claim quantity is positive, and its interval starts before it ends.
-3. A claim's consumed units never exceed its quantity.
+3. A claim's consumed and released units never sum above its quantity.
 4. Every change to a balance writes exactly one movement.
 5. `available` is always derived: `quantity - open claims active at the requested time`, clamped at
    zero.
@@ -44,7 +45,8 @@ is spoken for over time.
 
 A claim does not change a balance. It is a promise about capacity, not a physical move. `consume`
 turns part of that promise into a movement: the balance drops by the consumed quantity and the claim's
-open units drop by the same amount. `release` drops the remaining promise without a movement.
+open units drop by the same amount. `release` drops the remaining promise without a movement, in full
+or in part.
 
 Keeping these separate matters. A warehouse can hold stock for an order without taking it off the
 shelf. A rental can claim a pool for next week while the pool is still on the shelf today. A cafe can
@@ -57,6 +59,10 @@ apply a sale and leave no claim behind.
 `available_between(item, location, start, end)` subtracts the peak concurrency of the held claims that
 overlap the interval. Two claims that meet at a boundary do not overlap, so they do not add. Two
 claims that overlap each other do add, and a new claim must fit next to both.
+
+`get_claim` and `claims` read the claim side without changing it. A wrapper uses them to show booking
+state, find a claim by owner, or page a status. The overlap filter follows the same half-open rule as
+availability.
 
 The peak, not the sum, is the right measure: a new claim that spans the whole interval must be
 available at every instant, so the tightest instant decides.
@@ -84,15 +90,16 @@ Every write locks the rows it reads:
 - `transfer` locks both balances in primary-key order, so opposite transfers cannot deadlock.
 - `claim` locks the balance before it reads the overlapping claims.
 - `consume` locks the claim, then the balance.
-- `release` locks the claim.
+- `release` locks the claim, so a partial release cannot race a consume.
 
 SQLite serializes writers instead of taking row locks. PostgreSQL and MySQL take the row locks the
 calls ask for. The tests run on all three.
 
-Idempotency keys use a unique index. A retry that finds the key returns the existing record instead
-of writing again. A retry that reuses a key for a different operation returns
-`LedgerError::KeyConflict`. The check compares the stored operation's item, location, quantity, kind,
-reference, and claim, not only the key.
+Idempotency keys use a unique index. A retry that finds the key returns the existing records instead
+of writing again. `apply`, `transfer`, and `consume` also return the movement or movements of the
+first call, so a wrapper can link its document to the audit trail. A retry that reuses a key for a
+different operation returns `LedgerError::KeyConflict`. The check compares the stored operation's
+item, location, quantity, kind, reference, and claim, not only the key.
 
 ## Why the tables are prefixed
 

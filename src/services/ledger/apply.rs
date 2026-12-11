@@ -4,8 +4,9 @@ impl Ledger {
     /// Apply a signed change to one balance and record one movement.
     ///
     /// A negative delta may not take units that an active claim holds. Retrying
-    /// with the same idempotency key returns the balance without writing again.
-    pub async fn apply(&self, change: ApplyStock) -> LedgerResult<Balance> {
+    /// with the same idempotency key returns the current balance and the
+    /// movement written by the first call.
+    pub async fn apply(&self, change: ApplyStock) -> LedgerResult<ApplyResult> {
         let item = normalize_item(&change.item)?;
         let location = normalize_location(&change.location)?;
         let kind = normalize_kind(&change.kind)?;
@@ -17,7 +18,7 @@ impl Ledger {
             return Err(LedgerError::InvalidQuantity(delta));
         }
 
-        let outcome = db::transaction(async |_| -> laravel::Result<Balance> {
+        let outcome = db::transaction(async |_| -> laravel::Result<ApplyResult> {
             let mut balance = locked_balance(&item, &location).await?;
 
             if let Some(key) = key.as_deref() {
@@ -34,11 +35,15 @@ impl Ledger {
                         || existing.kind != kind
                         || existing.reference != reference
                         || existing.claim_id.is_some()
+                        || existing.pair_id.is_some()
                     {
                         return Err(LedgerError::KeyConflict(key.to_owned()).into());
                     }
 
-                    return Ok(balance);
+                    return Ok(ApplyResult {
+                        balance,
+                        movement: existing,
+                    });
                 }
             }
 
@@ -66,8 +71,8 @@ impl Ledger {
                 update!(balance { quantity: quantity }).await?;
             }
 
-            if let Some(key) = key.as_deref() {
-                let movement = Movement::first_or_create(
+            let movement = if let Some(key) = key.as_deref() {
+                match Movement::first_or_create(
                     Movement::idempotency_key.eq(key),
                     create!(Movement {
                         item: item.clone(),
@@ -80,12 +85,12 @@ impl Ledger {
                     }),
                 )
                 .found_or_created()
-                .await?;
-
-                if let FoundOrCreated::Found(_) = movement {
-                    // Another balance claimed this key after the lock check. Roll
-                    // the change back instead of applying it twice.
-                    return Err(LedgerError::KeyConflict(key.to_owned()).into());
+                .await?
+                {
+                    FoundOrCreated::Created(movement) => movement,
+                    FoundOrCreated::Found(_) => {
+                        return Err(LedgerError::KeyConflict(key.to_owned()).into());
+                    }
                 }
             } else {
                 create!(Movement {
@@ -96,10 +101,10 @@ impl Ledger {
                     reference,
                     claim_id: None,
                 })
-                .await?;
-            }
+                .await?
+            };
 
-            Ok(balance)
+            Ok(ApplyResult { balance, movement })
         })
         .await;
 

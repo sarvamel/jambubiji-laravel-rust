@@ -7,11 +7,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum ClaimStatus {
-    /// The claim still holds its open units.
+    /// The claim still holds open units.
     Held,
-    /// The claim has been consumed in full.
+    /// Every unit in the claim was consumed and none was released.
     Consumed,
-    /// The claim was released before all its units were consumed.
+    /// The claim closed with at least one unit released.
     Released,
 }
 
@@ -30,7 +30,8 @@ impl ClaimStatus {
 ///
 /// A claim does not change a balance. It promises that up to `quantity` units
 /// are spoken for on `[starts_at, ends_at)`. `consumed` records how many of
-/// those units have already left the balance.
+/// those units have left the balance; `released` records how many were freed
+/// without leaving it. The open units are `quantity - consumed - released`.
 #[model(table = "karung_claims")]
 pub struct Claim {
     /// The primary key.
@@ -39,11 +40,14 @@ pub struct Claim {
     pub item: String,
     /// The opaque location key.
     pub location: String,
-    /// The number of units the claim holds before any consumption.
+    /// The number of units the claim holds before any consumption or release.
     pub quantity: i64,
     /// How many units the claim has already consumed.
     #[default]
     pub consumed: i64,
+    /// How many units the claim has already released.
+    #[default]
+    pub released: i64,
     /// The first moment the claim holds capacity.
     pub starts_at: Timestamp,
     /// The moment the claim stops holding capacity.
@@ -63,8 +67,9 @@ pub struct Claim {
 }
 
 impl Claim {
-    /// The units the claim still holds: `quantity - consumed`, never below zero.
+    /// The units the claim still holds: `quantity - consumed - released`,
+    /// never below zero.
     pub fn open(&self) -> i64 {
-        (self.quantity - self.consumed).max(0)
+        (self.quantity - self.consumed - self.released).max(0)
     }
 }

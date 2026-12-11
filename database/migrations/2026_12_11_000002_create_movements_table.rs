@@ -11,11 +11,13 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("kind");
             table.string("reference").nullable();
             table.integer("claim_id").nullable();
+            table.integer("pair_id").nullable();
             table.string("idempotency_key").nullable().unique();
             table.timestamp("created_at");
 
             table.index(["item", "location", "id"]);
             table.index(["item", "id"]);
+            table.index(["created_at"]);
         })
         .await
 }

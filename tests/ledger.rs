@@ -7,7 +7,8 @@ use laravel::container::{Inject, resolve};
 use laravel::time::{Dates, ToSpan};
 
 use karung_laravel::{
-    ApplyStock, ClaimStatus, ClaimStock, ConsumeClaim, Ledger, LedgerError, MovementQuery, TransferStock,
+    ApplyStock, ClaimQuery, ClaimStatus, ClaimStock, ConsumeClaim, Ledger, LedgerError, MovementQuery, ReleaseClaim,
+    TransferStock,
 };
 
 const ITEM: &str = "sku:TEA-01";
@@ -29,13 +30,16 @@ async fn stocked(ledger: &Ledger, quantity: i64) {
 async fn applying_stock_creates_a_balance_and_a_movement(_app: Application) -> laravel::Result<()> {
     let ledger = ledger().await;
 
-    let balance = ledger
+    let applied = ledger
         .apply(ApplyStock::new(" sku:TEA-01 ", " main ", 10, " receive "))
         .await?;
 
-    assert_eq!(balance.item, ITEM);
-    assert_eq!(balance.location, MAIN);
-    assert_eq!(balance.quantity, 10);
+    assert_eq!(applied.balance.item, ITEM);
+    assert_eq!(applied.balance.location, MAIN);
+    assert_eq!(applied.balance.quantity, 10);
+    assert_eq!(applied.movement.item, ITEM);
+    assert_eq!(applied.movement.quantity, 10);
+    assert_eq!(applied.movement.kind, "receive");
 
     let stored = ledger.balance(ITEM, MAIN).await?.expect("balance");
 
@@ -44,6 +48,7 @@ async fn applying_stock_creates_a_balance_and_a_movement(_app: Application) -> l
     let movements = ledger.movements(MovementQuery::new()).await?;
 
     assert_eq!(movements.len(), 1);
+    assert_eq!(movements[0].id, applied.movement.id);
     assert_eq!(movements[0].quantity, 10);
     assert_eq!(movements[0].kind, "receive");
     assert!(movements[0].claim_id.is_none());
@@ -57,7 +62,9 @@ async fn a_negative_change_cannot_take_more_than_the_balance(_app: Application) 
 
     stocked(&ledger, 10).await;
 
-    let balance = ledger.apply(ApplyStock::new(ITEM, MAIN, -4, "issue")).await?;
+    let applied = ledger.apply(ApplyStock::new(ITEM, MAIN, -4, "issue")).await?;
+
+    let balance = applied.balance;
 
     assert_eq!(balance.quantity, 6);
 
@@ -96,7 +103,9 @@ async fn a_negative_change_respects_an_active_claim(_app: Application) -> larave
 
     assert!(matches!(error, LedgerError::InsufficientBalance(_, _, 7, 6)));
 
-    let balance = ledger.apply(ApplyStock::new(ITEM, MAIN, -6, "issue")).await?;
+    let applied = ledger.apply(ApplyStock::new(ITEM, MAIN, -6, "issue")).await?;
+
+    let balance = applied.balance;
 
     assert_eq!(balance.quantity, 4);
     assert_eq!(ledger.available(ITEM, MAIN, at).await?, 0);
@@ -137,8 +146,8 @@ async fn applying_the_same_key_twice_writes_one_movement(_app: Application) -> l
         )
         .await?;
 
-    assert_eq!(first.id, second.id);
-    assert_eq!(second.quantity, 5);
+    assert_eq!(first.movement.id, second.movement.id);
+    assert_eq!(second.movement.quantity, 5);
     assert_eq!(ledger.movements(MovementQuery::new()).await?.len(), 1);
 
     let error = ledger
@@ -167,8 +176,14 @@ async fn a_transfer_moves_stock_and_records_both_sides(_app: Application) -> lar
         )
         .await?;
 
-    assert_eq!(moved.location, SHOP);
-    assert_eq!(moved.quantity, 7);
+    assert_eq!(moved.source.location, MAIN);
+    assert_eq!(moved.source.quantity, 6);
+    assert_eq!(moved.destination.location, SHOP);
+    assert_eq!(moved.destination.quantity, 7);
+    assert_eq!(moved.outgoing.quantity, -4);
+    assert_eq!(moved.incoming.quantity, 4);
+    assert_eq!(moved.outgoing.pair_id, Some(moved.incoming.id));
+    assert_eq!(moved.incoming.pair_id, Some(moved.outgoing.id));
     assert_eq!(ledger.balance(ITEM, MAIN).await?.unwrap().quantity, 6);
     assert_eq!(ledger.balance(ITEM, SHOP).await?.unwrap().quantity, 7);
 
@@ -180,7 +195,9 @@ async fn a_transfer_moves_stock_and_records_both_sides(_app: Application) -> lar
         )
         .await?;
 
-    assert_eq!(replay.quantity, 7);
+    assert_eq!(replay.incoming.id, moved.incoming.id);
+    assert_eq!(replay.outgoing.id, moved.outgoing.id);
+    assert_eq!(replay.destination.quantity, 7);
     assert_eq!(ledger.movements(MovementQuery::new().limit(100)).await?.len(), 4);
 
     let error = ledger
@@ -382,6 +399,123 @@ async fn claiming_the_same_key_twice_returns_one_claim(_app: Application) -> lar
 }
 
 #[laravel::test(app = common::create)]
+async fn claims_can_be_read_by_id_and_filtered(_app: Application) -> laravel::Result<()> {
+    let ledger = ledger().await;
+    let at = laravel::now().timestamp();
+    let later = at.plus(2.hours());
+    let ends_at = at.plus(1.hours());
+
+    stocked(&ledger, 10).await;
+
+    let first = ledger
+        .claim(ClaimStock::new(ITEM, MAIN, 2, at, ends_at, "order:1"))
+        .await?;
+    let second = ledger
+        .claim(ClaimStock::new(ITEM, MAIN, 3, later, later.plus(1.hours()), "order:2"))
+        .await?;
+
+    let found = ledger.get_claim(first.id).await?.expect("claim");
+
+    assert_eq!(found.id, first.id);
+    assert_eq!(found.quantity, first.quantity);
+    assert_eq!(found.owner, first.owner);
+    assert!(ledger.get_claim(i64::MAX).await?.is_none());
+
+    let all = ledger.claims(ClaimQuery::new()).await?;
+
+    assert_eq!(all.len(), 2);
+    assert_eq!(all[0].id, second.id);
+    assert_eq!(all[1].id, first.id);
+
+    assert_eq!(ledger.claims(ClaimQuery::new().owner("order:1")).await?.len(), 1);
+    assert_eq!(
+        ledger.claims(ClaimQuery::new().item(ITEM).location(MAIN)).await?.len(),
+        2
+    );
+    assert_eq!(
+        ledger.claims(ClaimQuery::new().status(ClaimStatus::Held)).await?.len(),
+        2
+    );
+    assert_eq!(
+        ledger.claims(ClaimQuery::new().overlapping(at, ends_at)).await?.len(),
+        1
+    );
+
+    let page = ledger.claims(ClaimQuery::new().limit(1)).await?;
+
+    assert_eq!(page.len(), 1);
+    assert_eq!(ledger.claims(ClaimQuery::new().before(page[0].id)).await?.len(), 1);
+
+    let error = ledger
+        .claims(ClaimQuery::new().overlapping(ends_at, at))
+        .await
+        .unwrap_err();
+
+    assert!(matches!(error, LedgerError::InvalidInterval));
+
+    let error = ledger.claims(ClaimQuery::new().before(0)).await.unwrap_err();
+
+    assert!(matches!(error, LedgerError::InvalidCursor(0)));
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn a_claim_can_be_released_in_parts(_app: Application) -> laravel::Result<()> {
+    let ledger = ledger().await;
+    let at = laravel::now().timestamp();
+    let ends_at = at.plus(1.hours());
+
+    stocked(&ledger, 10).await;
+
+    let claim = ledger
+        .claim(ClaimStock::new(ITEM, MAIN, 4, at, ends_at, "order:1"))
+        .await?;
+
+    let partial = ledger.release(ReleaseClaim::new(claim.id).released_total(1)).await?;
+
+    assert_eq!(partial.released, 1);
+    assert_eq!(partial.open(), 3);
+    assert_eq!(partial.status, ClaimStatus::Held);
+    assert_eq!(ledger.available(ITEM, MAIN, at).await?, 7);
+
+    let replay = ledger.release(ReleaseClaim::new(claim.id).released_total(1)).await?;
+
+    assert_eq!(replay.released, 1);
+    assert_eq!(ledger.available(ITEM, MAIN, at).await?, 7);
+
+    let more = ledger.release(ReleaseClaim::new(claim.id).released_total(3)).await?;
+
+    assert_eq!(more.released, 3);
+    assert_eq!(more.open(), 1);
+    assert_eq!(more.status, ClaimStatus::Held);
+
+    let error = ledger
+        .release(ReleaseClaim::new(claim.id).released_total(5))
+        .await
+        .unwrap_err();
+
+    assert!(matches!(
+        error,
+        LedgerError::ClaimOverReleased(id, 5, 4) if id == claim.id
+    ));
+
+    let closed = ledger.release(ReleaseClaim::new(claim.id).released_total(4)).await?;
+
+    assert_eq!(closed.released, 4);
+    assert_eq!(closed.open(), 0);
+    assert_eq!(closed.status, ClaimStatus::Released);
+    assert_eq!(ledger.available(ITEM, MAIN, at).await?, 10);
+
+    let again = ledger.release(claim.id).await?;
+
+    assert_eq!(again.released, 4);
+    assert_eq!(again.status, ClaimStatus::Released);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
 async fn consuming_a_claim_lowers_the_balance_and_the_hold(_app: Application) -> laravel::Result<()> {
     let ledger = ledger().await;
     let at = laravel::now().timestamp();
@@ -397,9 +531,11 @@ async fn consuming_a_claim_lowers_the_balance_and_the_hold(_app: Application) ->
         .consume(ConsumeClaim::new(claim.id, 3).idempotency_key("consume-1"))
         .await?;
 
-    assert_eq!(after.consumed, 3);
-    assert_eq!(after.open(), 1);
-    assert_eq!(after.status, ClaimStatus::Held);
+    assert_eq!(after.claim.consumed, 3);
+    assert_eq!(after.claim.open(), 1);
+    assert_eq!(after.claim.status, ClaimStatus::Held);
+    assert_eq!(after.movement.claim_id, Some(claim.id));
+    assert_eq!(after.movement.quantity, -3);
     assert_eq!(ledger.balance(ITEM, MAIN).await?.unwrap().quantity, 7);
     assert_eq!(ledger.available(ITEM, MAIN, at).await?, 6);
 
@@ -407,13 +543,13 @@ async fn consuming_a_claim_lowers_the_balance_and_the_hold(_app: Application) ->
         .consume(ConsumeClaim::new(claim.id, 3).idempotency_key("consume-1"))
         .await?;
 
-    assert_eq!(replay.consumed, 3);
+    assert_eq!(replay.claim.consumed, 3);
     assert_eq!(ledger.movements(MovementQuery::new().limit(100)).await?.len(), 2);
 
     let closed = ledger.consume(ConsumeClaim::new(claim.id, 1)).await?;
 
-    assert_eq!(closed.consumed, 4);
-    assert_eq!(closed.status, ClaimStatus::Consumed);
+    assert_eq!(closed.claim.consumed, 4);
+    assert_eq!(closed.claim.status, ClaimStatus::Consumed);
     assert_eq!(ledger.balance(ITEM, MAIN).await?.unwrap().quantity, 6);
     assert_eq!(ledger.available(ITEM, MAIN, at).await?, 6);
 
@@ -530,6 +666,34 @@ async fn movements_can_be_filtered_and_paged(_app: Application) -> laravel::Resu
     let error = ledger.movements(MovementQuery::new().before(0)).await.unwrap_err();
 
     assert!(matches!(error, LedgerError::InvalidCursor(0)));
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn movements_can_be_filtered_by_time(_app: Application) -> laravel::Result<()> {
+    let ledger = ledger().await;
+
+    let first = ledger.apply(ApplyStock::new(ITEM, MAIN, 5, "receive")).await?;
+    let second = ledger.apply(ApplyStock::new(ITEM, MAIN, -2, "issue")).await?;
+
+    let start = first.movement.created_at;
+    let end = second.movement.created_at.plus(1.seconds());
+
+    assert_eq!(ledger.movements(MovementQuery::new().from(start)).await?.len(), 2);
+    assert_eq!(ledger.movements(MovementQuery::new().to(end)).await?.len(), 2);
+    assert_eq!(
+        ledger.movements(MovementQuery::new().between(start, end)).await?.len(),
+        2
+    );
+    assert_eq!(ledger.movements(MovementQuery::new().to(start)).await?.len(), 0);
+
+    let error = ledger
+        .movements(MovementQuery::new().between(end, start))
+        .await
+        .unwrap_err();
+
+    assert!(matches!(error, LedgerError::InvalidInterval));
 
     Ok(())
 }

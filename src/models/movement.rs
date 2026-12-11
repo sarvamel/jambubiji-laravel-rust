@@ -21,6 +21,9 @@ pub struct Movement {
     pub reference: Option<String>,
     /// The claim that produced the change, when one did.
     pub claim_id: Option<i64>,
+    /// The other leg of a transfer, when this movement is one.
+    #[default]
+    pub pair_id: Option<i64>,
     /// The key that makes a retried change idempotent.
     pub idempotency_key: Option<String>,
     /// When the movement happened.

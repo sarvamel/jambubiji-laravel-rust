@@ -15,20 +15,28 @@ All notable changes to this project are documented here. The format follows
 - Availability is derived from a balance and the open claims active at a requested time. A claim
   holds capacity on `[starts_at, ends_at)` and never changes the balance.
 - `consume` turns part of a claim into a movement and lowers the balance. `release` drops the open
-  units without a movement.
+  units without a movement, in full or in part.
+- `apply`, `transfer`, and `consume` return the records they wrote, including movement IDs. A wrapper
+  can link its own document to the audit trail without a second query.
 - The three tables are `karung_balances`, `karung_claims`, and `karung_movements`.
 - `LedgerError` replaces `StockError` and carries no HTTP status. A wrapper maps its variants.
 
 ### Added
 
-- `Ledger::apply`, `transfer`, `claim`, `release`, `consume`, `available`, `available_between`,
-  `balance`, and `movements`.
-- `ApplyStock`, `TransferStock`, `ClaimStock`, `ConsumeClaim`, and `MovementQuery` input types.
+- `Ledger::apply`, `transfer`, `claim`, `get_claim`, `claims`, `release`, `consume`, `available`,
+  `available_between`, `balance`, and `movements`.
+- `ApplyStock`, `TransferStock`, `ClaimStock`, `ReleaseClaim`, `ConsumeClaim`, `ClaimQuery`, and
+  `MovementQuery` input types.
+- `ApplyResult`, `TransferResult`, and `ConsumeResult` return types, with the balance or claim and the
+  movement rows an operation wrote.
 - Idempotency keys on `apply`, `transfer`, `claim`, and `consume`, backed by unique indexes.
 - `available_between`, which uses the peak concurrency of overlapping claims so sequential bookings
   of one pool can all fit.
-- Movement queries with item, location, and kind filters and ID-based paging.
-- Balance and movement locks, with transfers locking both balances in primary-key order.
+- Claim reads by ID and by query, with item, location, owner, status, interval, and ID filters.
+- Partial claim release through a cumulative `released` column, without a movement.
+- Movement queries with item, location, kind, and time filters and ID-based paging.
+- Balance and movement locks, with transfers locking both balances in primary-key order, and a
+  `pair_id` linking the two sides of a transfer.
 - SQLite, PostgreSQL, and MySQL test coverage for the new kernel.
 
 ### Removed
