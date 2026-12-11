@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve `karung-laravel`. The crate owns stock levels, the movement ledger, and
+Thanks for helping improve `pisangkempes-laravel`. The crate owns stock levels, the movement ledger, and
 holds, so changes should keep the domain small and the tests honest.
 
 ## Setup

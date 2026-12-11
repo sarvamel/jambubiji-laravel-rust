@@ -2,14 +2,14 @@
 
 use laravel::foundation::{Application, ApplicationBuilder};
 
-use karung_laravel::KarungServiceProvider;
+use pisangkempes_laravel::PisangkempesServiceProvider;
 
 /// Build the test application shared by the package's integration tests.
 pub fn configure() -> ApplicationBuilder {
     let builder = Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|providers| {
-            providers.add(KarungServiceProvider);
+            providers.add(PisangkempesServiceProvider);
         })
         .refresh_database();
 

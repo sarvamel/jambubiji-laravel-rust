@@ -1,6 +1,6 @@
 # Introduction
 
-`karung-laravel` is a quantity ledger for [Laravel for Rust](https://crates.io/crates/laravel-rust).
+`pisangkempes-laravel` is a quantity ledger for [Laravel for Rust](https://crates.io/crates/laravel-rust).
 It answers three questions without knowing what the numbers mean:
 
 1. How many units of an item sit at a location?
@@ -103,7 +103,7 @@ item, location, quantity, kind, reference, and claim, not only the key.
 
 ## Why the tables are prefixed
 
-The tables are `karung_balances`, `karung_claims`, and `karung_movements`. Rust modules already keep
+The tables are `pisangkempes_balances`, `pisangkempes_claims`, and `pisangkempes_movements`. Rust modules already keep
 `Balance` apart from an application's own types, but a database has one namespace, so the prefix keeps
 migrations predictable.
 

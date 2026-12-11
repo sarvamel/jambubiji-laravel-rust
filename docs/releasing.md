@@ -1,6 +1,6 @@
 # Releasing
 
-`karung-laravel` is published to crates.io and also works as a path dependency during
+`pisangkempes-laravel` is published to crates.io and also works as a path dependency during
 development.
 
 ## Before tagging
@@ -15,16 +15,16 @@ development.
    ```sh
    cargo fmt --all -- --check
    cargo clippy --workspace --all-targets -- -D warnings
-   cargo test -p karung-laravel --all-targets --features sqlite
-   cargo test -p karung-laravel --doc --features sqlite
+   cargo test -p pisangkempes-laravel --all-targets --features sqlite
+   cargo test -p pisangkempes-laravel --doc --features sqlite
    cargo test -p playground
-   RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p karung-laravel --features sqlite
-   cargo publish -p karung-laravel --dry-run --features sqlite
+   RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p pisangkempes-laravel --features sqlite
+   cargo publish -p pisangkempes-laravel --dry-run --features sqlite
    ```
 
    With Docker available, also run `just test-pg` and `just test-mysql`.
 
-5. Inspect `cargo package -p karung-laravel --list`. The archive must contain `src/`,
+5. Inspect `cargo package -p pisangkempes-laravel --list`. The archive must contain `src/`,
    `database/migrations/`, `docs/`, `assets/`, `README.md`, `LICENSE.md`, `CHANGELOG.md`, and
    `build.rs`. It
    must not contain `target/`, `.env`, or `playground/`.
@@ -45,11 +45,11 @@ To enable crates.io publishing:
 Without the variable, the workflow still creates the GitHub release and never uploads to crates.io.
 
 ```sh
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
-A manual `cargo publish -p karung-laravel --features sqlite` works too. The `--features` flag is
+A manual `cargo publish -p pisangkempes-laravel --features sqlite` works too. The `--features` flag is
 required because the crate has no default database driver; it enables a driver only for the
 verification build. It does not change what applications install.
 

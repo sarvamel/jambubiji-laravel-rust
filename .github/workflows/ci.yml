@@ -38,19 +38,19 @@ jobs:
               run: cargo clippy --workspace --all-targets -- -D warnings
 
             - name: Test
-              run: cargo test -p karung-laravel --all-targets --features sqlite
+              run: cargo test -p pisangkempes-laravel --all-targets --features sqlite
 
             - name: Test documentation
-              run: cargo test -p karung-laravel --doc --features sqlite
+              run: cargo test -p pisangkempes-laravel --doc --features sqlite
 
             - name: Check every driver feature
-              run: cargo check -p karung-laravel --all-features
+              run: cargo check -p pisangkempes-laravel --all-features
 
             - name: Build documentation
-              run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p karung-laravel --features sqlite
+              run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p pisangkempes-laravel --features sqlite
 
             - name: Verify the package
-              run: cargo publish -p karung-laravel --dry-run --features sqlite
+              run: cargo publish -p pisangkempes-laravel --dry-run --features sqlite
 
     postgres:
         name: Test (PostgreSQL)
@@ -80,10 +80,10 @@ jobs:
                   cache-on-failure: true
 
             - name: Test
-              run: cargo test -p karung-laravel --all-targets --features postgres
+              run: cargo test -p pisangkempes-laravel --all-targets --features postgres
 
             - name: Test documentation
-              run: cargo test -p karung-laravel --doc --features postgres
+              run: cargo test -p pisangkempes-laravel --doc --features postgres
 
     mysql:
         name: Test (MySQL)
@@ -114,10 +114,10 @@ jobs:
                   cache-on-failure: true
 
             - name: Test
-              run: cargo test -p karung-laravel --all-targets --features mysql
+              run: cargo test -p pisangkempes-laravel --all-targets --features mysql
 
             - name: Test documentation
-              run: cargo test -p karung-laravel --doc --features mysql
+              run: cargo test -p pisangkempes-laravel --doc --features mysql
 
     playground:
         name: Playground smoke test
@@ -147,10 +147,10 @@ jobs:
                   cache-on-failure: true
 
             - name: Check
-              run: cargo check -p karung-laravel --all-targets
+              run: cargo check -p pisangkempes-laravel --all-targets
 
             - name: Check with PostgreSQL
-              run: cargo check -p karung-laravel --all-targets --features postgres
+              run: cargo check -p pisangkempes-laravel --all-targets --features postgres
 
     package:
         name: Package
@@ -161,4 +161,4 @@ jobs:
             - uses: dtolnay/rust-toolchain@stable
 
             - name: List packaged files
-              run: cargo package -p karung-laravel --list
+              run: cargo package -p pisangkempes-laravel --list

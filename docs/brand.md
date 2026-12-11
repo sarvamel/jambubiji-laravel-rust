@@ -1,5 +1,9 @@
 # Brand
 
+> Pending wordmark. The files in `assets/` still spell `karung`, the name this kernel had before the
+> package split. A `pisangkempes` wordmark is not designed yet, so the README shows no logo. Keep the
+> assets out of public announcements until the wordmark is redrawn.
+
 The karung logo follows the same visual DNA as `manifesting`, `depot-laravel-rust`,
 `everything-laravel-rust`, and `nanasmuda-laravel-rust`: one soft blue dot above a quiet, technical
 wordmark on a 520×200 canvas.

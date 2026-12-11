@@ -6,16 +6,16 @@ Add the crate and register the provider:
 
 ```toml
 [dependencies]
-karung-laravel = "0.2"
+pisangkempes-laravel = "0.1"
 ```
 
 ```rust
 use laravel::Application;
-use karung_laravel::KarungServiceProvider;
+use pisangkempes_laravel::PisangkempesServiceProvider;
 
 Application::configure()
     .with_providers(|providers| {
-        providers.add(KarungServiceProvider);
+        providers.add(PisangkempesServiceProvider);
     })
     .create();
 ```
@@ -32,23 +32,26 @@ owns those.
 
 The package creates three prefixed tables:
 
-- `karung_balances`: one row per opaque item and location.
-- `karung_claims`: capacity held on `[starts_at, ends_at)`.
-- `karung_movements`: the append-only movement log.
+- `pisangkempes_balances`: one row per opaque item and location.
+- `pisangkempes_claims`: capacity held on `[starts_at, ends_at)`.
+- `pisangkempes_movements`: the append-only movement log.
 
 The package does not select a database driver. The application enables the driver it uses on its own
 `laravel-rust` dependency, such as `database-postgres` or `database-sqlite`.
 
-## Upgrading from 0.1
+## Relationship to `karung-laravel`
 
-0.2.0 is a clean break with a new schema. The old `karung_items`, `karung_levels`,
-`karung_movements`, and `karung_reservations` tables are not migrated. A project that used 0.1
-should either start from an empty database or move its data in an explicit, reviewed migration:
-import each old level as a balance, each old movement as a movement, and decide which reservations
-become claims or are dropped.
+This crate is a new package, not a version of `karung-laravel`. The kernel was developed as
+`karung-laravel` 0.2.0, but 0.2.0 was never published; the first public release of this code is
+`pisangkempes-laravel` 0.1.0. The old `karung-laravel` 0.1.0 inventory engine stays on crates.io as
+a separate package and is not migrated.
 
-The old `Inventory` type, `StockError`, commands, and `KARUNG_*` environment variables no longer
-exist. Replace calls with the `Ledger` operations in [Usage](usage.md), and map `LedgerError` in the
+A project that used the old engine should either start from an empty database or move its data in an
+explicit, reviewed migration: import each old level as a balance, each old movement as a movement,
+and decide which reservations become claims or are dropped.
+
+The old `Inventory` type, `StockError`, commands, and `KARUNG_*` environment variables do not exist
+in this crate. Use the `Ledger` operations in [Usage](usage.md), and map `LedgerError` in the
 wrapper.
 
 ## While developing the package
@@ -57,7 +60,7 @@ Use a path dependency from an application:
 
 ```toml
 [dependencies]
-karung-laravel = { path = "../karung-laravel-rust" }
+pisangkempes-laravel = { path = "../pisangkempes-laravel-rust" }
 ```
 
 To test a local checkout against an application that already depends on the registry version, use a
@@ -65,7 +68,7 @@ temporary patch:
 
 ```toml
 [patch.crates-io]
-karung-laravel = { path = "../karung-laravel-rust" }
+pisangkempes-laravel = { path = "../pisangkempes-laravel-rust" }
 ```
 
 Do not commit the patch unless the application is intentionally tracking the local checkout.

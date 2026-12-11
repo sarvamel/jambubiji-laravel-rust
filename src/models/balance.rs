@@ -6,7 +6,7 @@ use laravel::time::Timestamp;
 /// The balance is the physical quantity. Claims hold part of it without
 /// changing it, so availability is always derived from the balance and the
 /// active claims.
-#[model(table = "karung_balances")]
+#[model(table = "pisangkempes_balances")]
 pub struct Balance {
     /// The primary key.
     pub id: i64,

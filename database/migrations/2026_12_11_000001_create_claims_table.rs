@@ -3,7 +3,7 @@ use laravel::db::Transaction;
 /// Create the claim table: capacity held on an interval of time.
 pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
-        .create("karung_claims", |table| {
+        .create("pisangkempes_claims", |table| {
             table.id();
             table.string("item");
             table.string("location");

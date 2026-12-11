@@ -3,6 +3,10 @@
 Status: decision. This supersedes `docs/notes/2026-12-10-inventory-models.md`, whose lot-aware
 direction does not apply.
 
+> Renamed before release. The kernel was developed as `karung-laravel` 0.2.0, then published as
+> `pisangkempes-laravel` 0.1.0. References to `karung` below describe that development branch; the
+> old `karung-laravel` 0.1.0 inventory engine is a separate crate.
+
 ## Context
 
 Version 0.1.0 was an inventory engine with items, SKUs, levels, movements, reservations, commands,
@@ -15,13 +19,13 @@ The package now has one job: move numbers safely and record why. A domain packag
 
 ## Decision
 
-`karung` 0.2.0 is a kernel with three records:
+`pisangkempes-laravel` 0.1.0 is a kernel with three records:
 
-- `karung_balances`: `quantity` for one opaque `item` and `location`.
-- `karung_movements`: an append-only signed change with an opaque `kind`, an optional `reference`,
-  an optional `claim_id`, and an optional `idempotency_key`.
-- `karung_claims`: a capacity hold on `[starts_at, ends_at)` for an opaque `owner`, with `consumed`
-  and `released` units and a `Held`, `Consumed`, or `Released` status.
+- `pisangkempes_balances`: `quantity` for one opaque `item` and `location`.
+- `pisangkempes_movements`: an append-only signed change with an opaque `kind`, an optional
+  `reference`, an optional `claim_id`, and an optional `idempotency_key`.
+- `pisangkempes_claims`: a capacity hold on `[starts_at, ends_at)` for an opaque `owner`, with
+  `consumed` and `released` units and a `Held`, `Consumed`, or `Released` status.
 
 The public API is `Ledger` with `apply`, `transfer`, `claim`, `get_claim`, `claims`, `release`,
 `consume`, `available`, `available_between`, `balance`, and `movements`. The input types are
@@ -73,7 +77,8 @@ becomes a move.
 
 - A wrapper must define keys, kinds, status codes, and policies. That is more work than 0.1.0, and it
   is the point: the wrapper owns its domain.
-- The kernel does not migrate 0.1.0 data. A project that needs its history must write an explicit
+- The kernel does not migrate data from the old `karung-laravel` 0.1.0 inventory engine. A project
+  that needs its history must write an explicit
   import or accept a clean break.
 - A negative `apply` and a `transfer` check claims active at `now`, not future claims. A wrapper that
   must protect a future booking keeps the units out of circulation itself.

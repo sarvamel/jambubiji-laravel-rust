@@ -29,7 +29,7 @@ jobs:
             - name: Check the tag matches Cargo.toml
               run: |
                   version="$(cargo metadata --no-deps --format-version 1 |
-                      jq -r '.packages[] | select(.name == "karung-laravel") | .version')"
+                      jq -r '.packages[] | select(.name == "pisangkempes-laravel") | .version')"
                   test "v$version" = "$GITHUB_REF_NAME"
 
             - name: Check formatting
@@ -40,15 +40,15 @@ jobs:
 
             - name: Test
               run: |
-                  cargo test -p karung-laravel --all-targets --features sqlite
-                  cargo test -p karung-laravel --doc --features sqlite
+                  cargo test -p pisangkempes-laravel --all-targets --features sqlite
+                  cargo test -p pisangkempes-laravel --doc --features sqlite
                   cargo test -p playground
 
             - name: Build documentation
-              run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p karung-laravel --features sqlite
+              run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p pisangkempes-laravel --features sqlite
 
             - name: Verify the package
-              run: cargo publish -p karung-laravel --dry-run --features sqlite
+              run: cargo publish -p pisangkempes-laravel --dry-run --features sqlite
 
     release:
         name: GitHub release
@@ -86,4 +86,4 @@ jobs:
             - name: Publish
               env:
                   CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-              run: cargo publish -p karung-laravel --features sqlite
+              run: cargo publish -p pisangkempes-laravel --features sqlite

@@ -1670,16 +1670,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "karung-laravel"
-version = "0.2.0"
-dependencies = [
- "laravel-rust",
- "serde",
- "thiserror",
- "tokio",
-]
-
-[[package]]
 name = "keyed_priority_queue"
 version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2698,6 +2688,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
+name = "pisangkempes-laravel"
+version = "0.1.0"
+dependencies = [
+ "laravel-rust",
+ "serde",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2707,8 +2707,8 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 name = "playground"
 version = "0.0.0"
 dependencies = [
- "karung-laravel",
  "laravel-rust",
+ "pisangkempes-laravel",
  "tokio",
 ]
 

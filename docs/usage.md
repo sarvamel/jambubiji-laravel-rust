@@ -5,9 +5,9 @@ service:
 
 ```rust
 use laravel::container::Inject;
-use karung_laravel::Ledger;
+use pisangkempes_laravel::Ledger;
 
-async fn stock(ledger: Inject<Ledger>) -> Result<String, karung_laravel::LedgerError> {
+async fn stock(ledger: Inject<Ledger>) -> Result<String, pisangkempes_laravel::LedgerError> {
     let available = ledger.available("sku:TEA-01", "main", laravel::now().timestamp()).await?;
 
     Ok(format!("{available} boxes available"))
@@ -19,7 +19,7 @@ Outside a container, `Ledger::new()` builds a handle. It holds no state; the dat
 ## Applying a change
 
 ```rust
-use karung_laravel::ApplyStock;
+use pisangkempes_laravel::ApplyStock;
 
 ledger
     .apply(ApplyStock::new("sku:TEA-01", "main", 10, "receive").reference("PO-1"))
@@ -43,7 +43,7 @@ a wrapper can store it next to its own document without querying the log again.
 ## Transferring stock
 
 ```rust
-use karung_laravel::TransferStock;
+use pisangkempes_laravel::TransferStock;
 
 ledger
     .transfer(TransferStock::new("sku:TEA-01", "main", "shop", 3).reference("TR-4"))
@@ -65,7 +65,7 @@ A claim holds capacity on `[starts_at, ends_at)`:
 
 ```rust
 use laravel::time::{Dates, ToSpan};
-use karung_laravel::ClaimStock;
+use pisangkempes_laravel::ClaimStock;
 
 let starts_at = laravel::now().timestamp();
 let ends_at = starts_at.plus(2.hours());
@@ -92,14 +92,14 @@ wrapper's own tables, or store the claim ID there.
 ### Reading claims
 
 ```rust
-use karung_laravel::ClaimQuery;
+use pisangkempes_laravel::ClaimQuery;
 
 let stored = ledger.get_claim(claim.id).await?;
 let held = ledger
     .claims(
         ClaimQuery::new()
             .owner("booking:01J8Z")
-            .status(karung_laravel::ClaimStatus::Held),
+            .status(pisangkempes_laravel::ClaimStatus::Held),
     )
     .await?;
 ```
@@ -115,7 +115,7 @@ narrows the query.
 ### Consuming
 
 ```rust
-use karung_laravel::ConsumeClaim;
+use pisangkempes_laravel::ConsumeClaim;
 
 ledger.consume(ConsumeClaim::new(claim.id, 2)).await?;
 ```
@@ -131,7 +131,7 @@ returns `ClaimOverConsumed` with the claim ID, requested quantity, and open quan
 ### Releasing
 
 ```rust
-use karung_laravel::ReleaseClaim;
+use pisangkempes_laravel::ReleaseClaim;
 
 // Release every open unit.
 ledger.release(claim.id).await?;
@@ -182,7 +182,7 @@ a wrapper can distinguish "never stocked" from "stocked and empty".
 ## Reading movements
 
 ```rust
-use karung_laravel::MovementQuery;
+use pisangkempes_laravel::MovementQuery;
 
 let page = ledger
     .movements(
@@ -217,7 +217,7 @@ in the same second still page deterministically.
 `apply`, `transfer`, `claim`, and `consume` accept an optional idempotency key:
 
 ```rust
-use karung_laravel::ApplyStock;
+use pisangkempes_laravel::ApplyStock;
 
 ledger
     .apply(ApplyStock::new("sku:TEA-01", "main", 10, "receive").idempotency_key("po-1:line-3"))

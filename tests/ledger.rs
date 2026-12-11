@@ -6,7 +6,7 @@ use laravel::Application;
 use laravel::container::{Inject, resolve};
 use laravel::time::{Dates, ToSpan};
 
-use karung_laravel::{
+use pisangkempes_laravel::{
     ApplyStock, ClaimQuery, ClaimStatus, ClaimStock, ConsumeClaim, Ledger, LedgerError, MovementQuery, ReleaseClaim,
     TransferStock,
 };
