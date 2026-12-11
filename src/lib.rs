@@ -46,14 +46,14 @@
 mod config;
 mod console;
 mod error;
-mod inventory;
 mod models;
 mod provider;
+mod services;
 mod support;
 
 pub use config::KarungConfig;
 pub use error::{StockError, StockResult};
-pub use inventory::Inventory;
 pub use models::{MovementKind, ReservationStatus, StockItem, StockLevel, StockMovement, StockReservation};
 pub use provider::KarungServiceProvider;
+pub use services::inventory::Inventory;
 pub use support::{NewItem, Owner};
