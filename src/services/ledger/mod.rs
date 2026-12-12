@@ -12,6 +12,7 @@ mod ensure_balance;
 mod find_movement;
 mod get_claim;
 mod headroom;
+mod integration;
 mod lock_balance;
 mod locked_balance;
 mod locked_claim;

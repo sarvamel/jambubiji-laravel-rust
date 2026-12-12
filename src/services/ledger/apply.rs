@@ -108,6 +108,17 @@ impl Ledger {
         })
         .await;
 
-        unpack(outcome)
+        let result = unpack(outcome)?;
+
+        crate::events::LedgerEntryPosted {
+            movement_id: result.movement.id,
+            item: result.movement.item.clone(),
+            location: result.movement.location.clone(),
+            quantity: result.movement.quantity,
+        }
+        .dispatch()
+        .await?;
+
+        Ok(result)
     }
 }

@@ -60,12 +60,19 @@
 //! wrapper should answer. See `docs/` for the contract and the wrapper examples.
 
 mod error;
+mod events;
+mod integration;
 mod models;
 mod provider;
 mod services;
 mod support;
 
 pub use error::{LedgerError, LedgerResult};
+pub use events::LedgerEntryPosted;
+pub use integration::{
+    HasLedgerAccount, LEDGER_ACCOUNT_TABLE, LEDGER_OWNER_COLUMN, LEDGER_OWNER_MAX_BYTES, LedgerOwner,
+    ledger_owner_column,
+};
 pub use models::{Balance, Claim, ClaimStatus, Movement};
 pub use provider::JambubijiServiceProvider;
 pub use services::ledger::Ledger;
