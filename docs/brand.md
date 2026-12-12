@@ -1,10 +1,6 @@
 # Brand
 
-> Pending wordmark. The files in `assets/` still spell `karung`, the name this kernel had before the
-> package split. A `jambubiji` wordmark is not designed yet, so the README shows no logo. Keep the
-> assets out of public announcements until the wordmark is redrawn.
-
-The karung logo follows the same visual DNA as `manifesting`, `depot-laravel-rust`,
+The jambubiji logo follows the same visual DNA as `manifesting`, `depot-laravel-rust`,
 `everything-laravel-rust`, and `nanasmuda-laravel-rust`: one soft blue dot above a quiet, technical
 wordmark on a 520×200 canvas.
 
@@ -41,12 +37,14 @@ font is loaded at render time.
 
 ## Construction
 
-- The wordmark is `karung` in Archivo SemiBold at 80 px with -1 px letter spacing, centered on the
+- The wordmark is `jambubiji` in Archivo SemiBold at 80 px with -1 px letter spacing, centered on the
   canvas.
 - The dot keeps the reference position: center at `y 47.75`, which is 88.25 px above the wordmark
   baseline, matching `depot` and `nanasmuda`.
-- The mark is a lowercase `k` scaled to 35.64 px tall, the same visual height as the sibling marks,
-  and centered on a 128×128 canvas. The dot's bottom edge sits 4.83 px above the letter.
+- The mark is the lowercase `j` body without its tittle, centered on a 128×128 canvas. The body keeps
+  the shared x-height (top at `y 57.87`, baseline at `y 92.72`) and carries the descender. The dot
+  floats at `y 33.47`, the same position as the sibling marks, so the letter reads as a j with the
+  family dot above it.
 - The app icon places the mark on the navy tile without the outer wordmark.
 
 ## Clear space and minimum size

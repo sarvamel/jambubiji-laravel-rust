@@ -1,5 +1,12 @@
 # jambubiji-laravel
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-lockup-dark.svg">
+    <img src="assets/logo-lockup.svg" alt="jambubiji" width="420">
+  </picture>
+</p>
+
 A low-level quantity ledger for [Laravel for Rust](https://crates.io/crates/laravel-rust).
 `jambubiji` stores a balance per opaque item and location, an append-only movement log, and claims that
 hold capacity on a time interval.
