@@ -9,6 +9,7 @@ mod claim;
 mod claims;
 mod consume;
 mod ensure_balance;
+mod expire_claims;
 mod find_movement;
 mod get_claim;
 mod headroom;

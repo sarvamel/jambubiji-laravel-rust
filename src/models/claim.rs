@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 pub enum ClaimStatus {
     /// The claim still holds open units.
     Held,
+    /// The claim's window closed before its open units were closed.
+    Expired,
     /// Every unit in the claim was consumed and none was released.
     Consumed,
     /// The claim closed with at least one unit released.
@@ -20,6 +22,7 @@ impl ClaimStatus {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Held => "held",
+            Self::Expired => "expired",
             Self::Consumed => "consumed",
             Self::Released => "released",
         }

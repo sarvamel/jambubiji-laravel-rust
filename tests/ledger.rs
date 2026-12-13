@@ -636,6 +636,64 @@ async fn releasing_a_consumed_claim_leaves_it_consumed(_app: Application) -> lar
 }
 
 #[laravel::test(app = common::create)]
+async fn expiring_overdue_claims_marks_them_expired(_app: Application) -> laravel::Result<()> {
+    let ledger = ledger().await;
+    let at = laravel::now().timestamp();
+    let started = at.minus(2.hours());
+    let ended = at.minus(1.hours());
+
+    stocked(&ledger, 10).await;
+
+    let overdue = ledger
+        .claim(ClaimStock::new(ITEM, MAIN, 4, started, ended, "order:1"))
+        .await?;
+    let live = ledger
+        .claim(ClaimStock::new(ITEM, MAIN, 2, at, at.plus(1.hours()), "order:2"))
+        .await?;
+
+    assert_eq!(ledger.expire_claims(at).await?, 1);
+    assert_eq!(
+        ledger.get_claim(overdue.id).await?.unwrap().status,
+        ClaimStatus::Expired
+    );
+    assert_eq!(ledger.get_claim(live.id).await?.unwrap().status, ClaimStatus::Held);
+
+    assert_eq!(ledger.expire_claims(at).await?, 0);
+    assert_eq!(ledger.balance(ITEM, MAIN).await?.unwrap().quantity, 10);
+    assert_eq!(ledger.movements(MovementQuery::new()).await?.len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn an_expired_claim_still_accepts_a_late_consume(_app: Application) -> laravel::Result<()> {
+    let ledger = ledger().await;
+    let at = laravel::now().timestamp();
+    let started = at.minus(2.hours());
+    let ended = at.minus(1.hours());
+
+    stocked(&ledger, 10).await;
+
+    let claim = ledger
+        .claim(ClaimStock::new(ITEM, MAIN, 4, started, ended, "order:1"))
+        .await?;
+
+    ledger.expire_claims(at).await?;
+
+    let part = ledger.consume(ConsumeClaim::new(claim.id, 2)).await?;
+
+    assert_eq!(part.claim.status, ClaimStatus::Expired);
+    assert_eq!(part.claim.open(), 2);
+
+    let rest = ledger.consume(ConsumeClaim::new(claim.id, 2)).await?;
+
+    assert_eq!(rest.claim.status, ClaimStatus::Consumed);
+    assert_eq!(ledger.balance(ITEM, MAIN).await?.unwrap().quantity, 6);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
 async fn movements_can_be_filtered_and_paged(_app: Application) -> laravel::Result<()> {
     let ledger = ledger().await;
 
