@@ -105,6 +105,7 @@ that is unique per transfer, such as `transfer:01J...`, rather than one derived 
 | `claim(ClaimStock)` | Hold capacity on `[starts_at, ends_at)` for one owner |
 | `get_claim(claim_id)` | The claim with that ID, or `None` |
 | `claims(ClaimQuery)` | Claims newest first, filtered by item, location, owner, status, and interval |
+| `expire_claims(at)` | Mark held claims that ended at or before `at` as expired; returns the count |
 | `release(ReleaseClaim)` | Free all or part of a held claim's open units |
 | `consume(ConsumeClaim)` | Turn part of a held claim into a movement and lower the balance |
 | `available(item, location, at)` | Units free at one instant |
@@ -145,7 +146,7 @@ The input types live in `jambubiji_laravel`:
   optional `claim_id`, an optional `pair_id` linking the two sides of a transfer, and an optional
   `idempotency_key`.
 - `Claim`: `quantity` held on `[starts_at, ends_at)` for an opaque `owner`, plus how many units have
-  been `consumed` and `released`. A claim is `Held`, `Consumed`, or `Released`.
+  been `consumed` and `released`. A claim is `Held`, `Expired`, `Consumed`, or `Released`.
 
 Keys are strings, and the kernel stores them without interpreting them. A wrapper chooses the
 convention:
@@ -190,8 +191,12 @@ A negative `apply` and a `transfer` check the claims active at `now`. A future c
 stock from leaving today; it only constrains operations and new claims during its interval. A wrapper
 that must protect a future promise keeps the units out of circulation itself.
 
-The kernel does not expire claims. A claim past its end stops counting against capacity, but its row
-stays `Held` until the wrapper calls `release` or `consume`. `release` is idempotent.
+The kernel does not expire claims on its own. A claim past its end stops counting against capacity,
+but its row stays `Held` until the wrapper calls `release`, `consume`, or `expire_claims`. Call
+`expire_claims(at)` — for example from a scheduled job — to mark every held claim whose window closed
+by `at` as `Expired`; it returns how many rows it changed and is safe to call repeatedly. A sweep is
+bookkeeping only: `consume` and `release` still accept an expired claim, and a partial consume or
+release keeps the claim's current status. `release` is idempotent.
 
 `release` can free part of a claim. `ReleaseClaim::released_total(n)` sets the cumulative number of
 units released, so a retry with the same total does nothing. A claim with some released units that

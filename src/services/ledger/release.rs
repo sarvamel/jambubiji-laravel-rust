@@ -44,7 +44,7 @@ impl Ledger {
             let status = if claim.quantity - claim.consumed - target == 0 {
                 ClaimStatus::Released
             } else {
-                ClaimStatus::Held
+                claim.status
             };
 
             update!(claim {

@@ -5,7 +5,9 @@ impl Ledger {
     ///
     /// `consume` lowers the balance and the claim's open units together, so
     /// availability does not change for other claims. A claim can be consumed
-    /// in several calls until its open units reach zero. Retrying with the same
+    /// in several calls until its open units reach zero. A claim marked
+    /// `Expired` by `expire_claims` still accepts a late consume; a partial
+    /// consume keeps the claim's current status. Retrying with the same
     /// idempotency key returns the current claim and the movement written by
     /// the first call.
     pub async fn consume(&self, input: ConsumeClaim) -> LedgerResult<ConsumeResult> {
@@ -45,7 +47,7 @@ impl Ledger {
                 }
             }
 
-            if claim.status != ClaimStatus::Held {
+            if !matches!(claim.status, ClaimStatus::Held | ClaimStatus::Expired) {
                 return Err(LedgerError::ClaimClosed(claim_id, claim.status.as_str()).into());
             }
 
@@ -107,7 +109,7 @@ impl Ledger {
                     ClaimStatus::Released
                 }
             } else {
-                ClaimStatus::Held
+                claim.status
             };
 
             update!(balance { quantity: new_balance }).await?;
