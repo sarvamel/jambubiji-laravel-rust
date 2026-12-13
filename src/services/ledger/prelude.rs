@@ -14,12 +14,10 @@ pub(crate) use crate::support::{
 pub(crate) use super::Ledger;
 pub(crate) use super::active_claims::active_claims;
 pub(crate) use super::ensure_balance::ensure_balance;
-pub(crate) use super::find_movement::find_movement;
 pub(crate) use super::headroom::headroom;
 pub(crate) use super::lock_balance::lock_balance;
 pub(crate) use super::locked_balance::locked_balance;
 pub(crate) use super::locked_claim::locked_claim;
-pub(crate) use super::locked_pair::locked_pair;
 pub(crate) use super::overlapping_claims::overlapping_claims;
 pub(crate) use super::sum_open::sum_open;
 pub(crate) use super::unpack::unpack;
