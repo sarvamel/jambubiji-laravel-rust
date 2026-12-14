@@ -151,9 +151,24 @@ A partial release keeps the claim `Held` while it still has open units. When no 
 the claim becomes `Released` if at least one unit was released. A claim that was already fully
 consumed stays `Consumed`. A total above `quantity - consumed` returns `ClaimOverReleased`.
 
-The kernel never expires a claim. A claim past `ends_at` stops counting against capacity but stays
-`Held` until the wrapper releases or consumes it. A wrapper that releases expired bookings owns the
-job and the policy.
+### Expiring claims
+
+```rust
+let closed = ledger.expire_claims(laravel::now().timestamp()).await?;
+```
+
+`expire_claims(at)` marks every `Held` claim whose `ends_at` is at or before `at` as `Expired` and
+returns how many rows it changed. It writes no movement and leaves the balance alone, because a
+window that has passed already stops counting against capacity. The sweep is bookkeeping: a late
+`consume` or `release` still works on an `Expired` claim, and a partial consume keeps the current
+status. Call it from a scheduled job or a console command; the kernel has no scheduler.
+
+The kernel never expires a claim on its own. Until the sweep runs, an overdue claim keeps reading
+`Held` even though `available` ignores it.
+
+The kernel does not run a clock. A claim past `ends_at` stops counting against capacity but stays
+`Held` until the wrapper closes it. Call `expire_claims(at)` to close the bookkeeping, and let the
+wrapper own the job or command that calls it.
 
 ## Reading availability
 
@@ -211,6 +226,74 @@ let next = ledger
 
 A cursor of zero or less returns `InvalidCursor`. The primary key is the tiebreaker, so rows written
 in the same second still page deterministically.
+
+## Consumer integration
+
+A wrapper can point its own record at a ledger account without copying the balance. The package
+exposes a typed owner and a lookup service:
+
+```rust
+use jambubiji_laravel::{HasLedgerAccount, LEDGER_OWNER_COLUMN, LedgerOwner, ledger_owner_column};
+
+struct StockLine {
+    ledger_owner: Option<String>,
+}
+
+impl HasLedgerAccount for StockLine {
+    fn ledger_owner(&self) -> Option<LedgerOwner> {
+        self.ledger_owner.clone().map(LedgerOwner::new)
+    }
+}
+```
+
+| Item | Meaning |
+| --- | --- |
+| `LedgerOwner` | The opaque item key of one ledger account |
+| `HasLedgerAccount` | A consumer model that owns an account; `ledger_owner()` returns `Option<LedgerOwner>` |
+| `ledger_owner_column(table)` | Adds a nullable `ledger_owner` string of 191 bytes and an index |
+| `LEDGER_ACCOUNT_TABLE` | `jambubiji_balances` |
+| `LEDGER_OWNER_COLUMN` | `ledger_owner` |
+| `LEDGER_OWNER_MAX_BYTES` | 191 |
+
+Then load the balance at the location the consumer sells from:
+
+```rust
+let balance = ledger.balance_for(&line, "outlet:kemang").await?;
+
+let many = ledger
+    .balances_for(&[LedgerOwner::new("stock:latte")], "outlet:kemang")
+    .await?;
+```
+
+`balance_for` returns `None` when the model has no owner set or the ledger has no balance yet.
+`balances_for` runs one query for several owners and returns rows in balance ID order, not in the
+order of the input slice. Neither method writes. The consumer stores the item key; the ledger still
+owns the balance row.
+
+The integration surface lives in `src/integration.rs` and `src/services/ledger/integration.rs`. It
+does not add a foreign key across packages: the owner column holds an opaque string, and the ledger
+never reads the consumer table.
+
+## Events
+
+`apply` dispatches `LedgerEntryPosted` after the transaction commits. The event carries
+`movement_id`, `item`, `location`, and `quantity`:
+
+```rust
+use laravel::event::{Event, listener};
+use jambubiji_laravel::LedgerEntryPosted;
+
+#[listener]
+async fn after_stock_change(event: Event<LedgerEntryPosted>) {
+    let movement_id = event.movement_id;
+    // project the movement, notify a dashboard, or enqueue a recount
+}
+```
+
+A listener that fails does not undo the write. The dispatch error is returned from `apply` as
+`LedgerError::Database`, so treat a retry with the same key as the safe path. `transfer`, `claim`,
+`consume`, `release`, and `expire_claims` do not dispatch an event; a wrapper that needs one for
+those writes its own event or reads the movement log.
 
 ## Idempotency
 

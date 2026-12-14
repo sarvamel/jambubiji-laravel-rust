@@ -15,6 +15,8 @@ src/
 ├── lib.rs                     module declarations and public re-exports
 ├── provider.rs                JambubijiServiceProvider: migrations and the Ledger singleton
 ├── error.rs                   LedgerError and LedgerResult
+├── events.rs                  LedgerEntryPosted
+├── integration.rs             HasLedgerAccount, LedgerOwner, owner column helpers
 ├── models/
 │   ├── mod.rs
 │   ├── balance.rs             Balance
@@ -36,14 +38,14 @@ src/
 │       ├── available_between.rs
 │       ├── balance.rs
 │       ├── movements.rs
+│       ├── expire_claims.rs        mark closed claim windows
+│       ├── integration.rs          balance_for and balances_for
 │       ├── active_claims.rs       shared private helpers
 │       ├── ensure_balance.rs
-│       ├── find_movement.rs
 │       ├── headroom.rs
 │       ├── lock_balance.rs
 │       ├── locked_balance.rs
 │       ├── locked_claim.rs
-│       ├── locked_pair.rs
 │       ├── overlapping_claims.rs
 │       ├── sum_open.rs
 │       └── unpack.rs
@@ -76,29 +78,30 @@ src/
 
 - `models/`: one model per file, named after the model in snake_case, with its inherent `impl` in
   the same file. Only a model stands alone here. An enum that types a model column lives in that
-  model's file (`ClaimStatus` in `claim.rs`). A value type the ledger accepts as input lives in
+  model's file (`ClaimStatus` in `src/models/claim.rs`). A value type the ledger accepts as input lives in
   `support/types/`.
 - `services/ledger/`: one public operation per file, named after the operation. A private helper
-  shared by several operations gets its own file named after the helper (`locked_pair.rs`). A helper
-  used by one operation stays in that operation's file.
+  shared by several operations gets its own file named after the helper (`src/services/ledger/locked_balance.rs`). A
+  helper used by one operation stays in that operation's file (`find_movement` and `locked_pair`
+  live in `src/services/ledger/transfer.rs`).
 - `support/normalize/`: one small pure function per file. Anything that opens a transaction or locks
   a row belongs to `services/ledger/`, not here.
 - `support/types/`: one value type per file. Input types carry their constructors and builders;
   result types group the records an operation returns.
-- `mod.rs` declares modules and re-exports. It holds the type declaration and constructor, not
+- Module index files (`mod` files) declare modules and re-exports. They hold type declarations and constructors, not
   operations.
-- Every module is declared in `lib.rs` or its parent `mod.rs`. An undeclared file is not compiled.
+- Every module is declared in `src/lib.rs` or its parent module file. An undeclared file is not compiled.
 
 ## Where new code goes
 
 | Addition | File |
 | --- | --- |
-| Model | `models/<model>.rs` and `models/mod.rs` |
+| Model | `src/models/<model>.rs` and `src/models/mod.rs` |
 | Enum for a model column | the model's file, next to the field it types |
-| Input or result value type | `support/types/<type>.rs` and `support/types/mod.rs` |
-| Ledger operation | `services/ledger/<operation>.rs` and its `mod` declaration |
-| Pure helper used by more than one layer | `support/<concern>/<function>.rs` and the concern's `mod.rs` |
-| Database helper used by more than one operation | `services/ledger/<helper>.rs` and its `mod` declaration |
+| Input or result value type | `src/support/types/<type>.rs` and `src/support/types/mod.rs` |
+| Ledger operation | `src/services/ledger/<operation>.rs` and its `mod` declaration |
+| Pure helper used by more than one layer | `src/support/<concern>/<function>.rs` and the concern module index |
+| Database helper used by more than one operation | `src/services/ledger/<helper>.rs` and its `mod` declaration |
 | Migration | `database/migrations/` |
 | Wrapper command, config, or schedule | the wrapper package, not this crate |
 
@@ -106,7 +109,7 @@ src/
 
 A new operation touches four places: the operation file, its `mod` declaration, the prelude if it
 shares helpers, and a test in `tests/ledger.rs`. If the operation accepts input or returns a group of
-records, it also needs a type in `support/types/` and a re-export in `src/lib.rs`.
+records, it also needs a type in `src/support/types/` and a re-export in `src/lib.rs`.
 
 Keep the operation in one transaction. Lock the rows it reads before it reads them, and lock multiple
 balances in primary-key order. Normalize input at the edge, before the transaction, so a validation
