@@ -18,7 +18,7 @@ a booking calendar, a supplier list, or an HTTP API. Those belong to a wrapper p
   `reference`, the claim that produced it, the other leg of a transfer when it is one, and an
   optional `idempotency_key`.
 - `Claim`: `quantity` held on `[starts_at, ends_at)` for an opaque `owner`, with `consumed` and
-  `released` units and a status of `Held`, `Consumed`, or `Released`.
+  `released` units and a status of `Held`, `Expired`, `Consumed`, or `Released`.
 
 `item`, `location`, `kind`, and `owner` are strings. The kernel trims them, checks their length, and
 stores them. It never parses a prefix, a colon, or a number. A wrapper chooses the convention, such as
@@ -75,8 +75,11 @@ wrapper may want it to, while a warehouse may not. A wrapper that needs the stro
 units out of circulation itself.
 
 The kernel does not run a clock or a scheduler. A claim past its `ends_at` stops counting against
-capacity, but its row stays `Held` until the wrapper releases or consumes it. There is no expiry
-status and no background job.
+capacity, but its row stays `Held` until the wrapper closes it. `expire_claims(at)` is the
+bookkeeping sweep: it marks every `Held` claim whose window ended at or before `at` as `Expired` and
+returns the count. It writes no movement and does not change a balance. A late `consume` or
+`release` still works on an expired claim. A background job or console command that calls the sweep
+belongs to the wrapper.
 
 Timestamps are stored to the whole second. `claim` truncates the interval to seconds before it
 validates and stores it. A caller that passes a sub-second interval shorter than one second gets

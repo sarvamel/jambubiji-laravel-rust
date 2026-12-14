@@ -111,6 +111,8 @@ that is unique per transfer, such as `transfer:01J...`, rather than one derived 
 | `available(item, location, at)` | Units free at one instant |
 | `available_between(item, location, start, end)` | Largest quantity that fits anywhere on an interval |
 | `balance(item, location)` | The stored balance row, or `None` |
+| `balance_for(owner, location)` | The balance behind a consumer model that implements `HasLedgerAccount` |
+| `balances_for(owners, location)` | Several balance rows for typed owners in one query |
 | `movements(MovementQuery)` | Movements newest first, filtered by item, location, kind, and time, and paged by ID |
 
 `apply`, `transfer`, and `consume` return the records they wrote:
@@ -121,6 +123,16 @@ that is unique per transfer, such as `transfer:01J...`, rather than one derived 
 - `consume` returns `ConsumeResult { claim, movement }`.
 
 A wrapper can store a movement ID without querying the log again.
+
+`apply` dispatches `LedgerEntryPosted` after the write commits, with the movement ID, item,
+location, and signed quantity. A listener failure is returned after the committed write, so retry
+with the same key. `transfer`, `claim`, `consume`, `release`, and `expire_claims` dispatch no
+event.
+
+A consumer that stores the item key in its own row can implement `HasLedgerAccount` and call
+`balance_for` or `balances_for`; the `LEDGER_*` constants and `ledger_owner_column` help add the
+indexed owner column. The ledger never reads the consumer table and adds no foreign key across
+packages.
 
 The input types live in `jambubiji_laravel`:
 
@@ -193,7 +205,7 @@ that must protect a future promise keeps the units out of circulation itself.
 
 The kernel does not expire claims on its own. A claim past its end stops counting against capacity,
 but its row stays `Held` until the wrapper calls `release`, `consume`, or `expire_claims`. Call
-`expire_claims(at)` — for example from a scheduled job — to mark every held claim whose window closed
+`expire_claims(at)`, for example from a scheduled job, to mark every held claim whose window closed
 by `at` as `Expired`; it returns how many rows it changed and is safe to call repeatedly. A sweep is
 bookkeeping only: `consume` and `release` still accept an expired claim, and a partial consume or
 release keeps the claim's current status. `release` is idempotent.
@@ -224,6 +236,8 @@ MySQL.
 - [Usage](docs/usage.md): every operation, idempotency, and error handling.
 - [Architecture](docs/architecture.md): how `src/` is grouped and where new files go.
 - [Installation](docs/installation.md): setup, drivers, and local development.
+- [Errors](docs/errors.md): every `LedgerError` variant, the operations that return it, and retry rules.
+- [Compatibility](docs/compatibility.md): versions, drivers, CI, release history, and drift.
 - [Brand](docs/brand.md): logo assets, DNA values, and usage rules.
 - [Releasing](docs/releasing.md): how a version is verified and published.
 - [Kernel reduction](docs/notes/2026-12-11-kernel-reduction.md): why the kernel replaced the inventory
