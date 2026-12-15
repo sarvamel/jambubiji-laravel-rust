@@ -1,13 +1,13 @@
 # Compatibility
 
 Versions, features, drivers, CI coverage, release history, and known drift for
-`jambubiji-laravel` `0.1.1` at commit `0a27b6d`.
+`jambubiji-laravel` `0.1.8` at commit `0a27b6d`.
 
 ## Version matrix
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Package | `jambubiji-laravel` 0.1.1 | [`Cargo.toml:1-3`](../Cargo.toml#L1-L3), `Cargo.lock:1508-1509` |
+| Package | `jambubiji-laravel` 0.1.8 | [`Cargo.toml:1-3`](../Cargo.toml#L1-L3), `Cargo.lock:1508-1509` |
 | Library name | `jambubiji_laravel` | [`Cargo.toml:23-24`](../Cargo.toml#L23-L24) |
 | Edition | 2024 | [`Cargo.toml:4-4`](../Cargo.toml#L4-L4) |
 | MSRV | Rust 1.99 | [`Cargo.toml:5-5`](../Cargo.toml#L5-L5) |
