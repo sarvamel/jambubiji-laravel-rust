@@ -1,6 +1,6 @@
 [package]
 name = "jambubiji-laravel"
-version = "0.1.2"
+version = "0.1.8"
 edition = "2024"
 rust-version = "1.99"
 description = "A low-level quantity ledger for Laravel for Rust: opaque item and location balances, an append-only movement log, and time-interval capacity claims."
